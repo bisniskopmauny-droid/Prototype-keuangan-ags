@@ -2,2918 +2,387 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>AGS Control — Mediator Settlement</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGS Control</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
-  :root {
-    --ivory: #FAF8F5;
-    --white: #FFFFFF;
-    --border: #E7E5E4;
-    --orange: #C2410C;
-    --orange-light: #FEF0E7;
-    --orange-mid: #EA580C;
-    --espresso: #292524;
-    --espresso-mid: #44403C;
-    --espresso-light: #78716C;
-    --green: #059669;
-    --green-light: #ECFDF5;
-    --amber: #D97706;
-    --amber-light: #FFFBEB;
-    --red: #DC2626;
-    --red-light: #FEF2F2;
-    --blue: #2563EB;
-    --blue-light: #EFF6FF;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    background-color: var(--ivory);
-    color: var(--espresso);
-    min-height: 100dvh;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  .font-mono-num { font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace; }
-  .btn-primary {
-    background-color: var(--orange);
-    color: white;
-    min-height: 48px;
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 15px;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 0 20px;
-    cursor: pointer;
-    border: none;
-    transition: background 0.15s, transform 0.1s;
-    width: 100%;
-  }
-  .btn-primary:hover { background-color: var(--orange-mid); }
-  .btn-primary:active { transform: scale(0.98); }
-  .btn-primary:disabled { background-color: var(--espresso-light); cursor: not-allowed; }
-  .btn-secondary {
-    background-color: var(--white);
-    color: var(--espresso);
-    border: 1.5px solid var(--border);
-    min-height: 48px;
-    border-radius: 10px;
-    font-weight: 500;
-    font-size: 15px;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 0 20px;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-    width: 100%;
-  }
-  .btn-secondary:hover { background-color: var(--ivory); border-color: var(--espresso-light); }
-  .btn-green {
-    background-color: var(--green);
-    color: white;
-    min-height: 48px;
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 15px;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 0 20px;
-    cursor: pointer;
-    border: none;
-    transition: background 0.15s;
-    width: 100%;
-  }
-  .btn-green:hover { background-color: #047857; }
-  .btn-red {
-    background-color: var(--red);
-    color: white;
-    min-height: 48px;
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 15px;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 0 20px;
-    cursor: pointer;
-    border: none;
-    transition: background 0.15s;
-    width: 100%;
-  }
-  .btn-red:hover { background-color: #B91C1C; }
-  .card {
-    background: var(--white);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-  }
-  .input-field {
-    width: 100%;
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-    padding: 11px 14px;
-    font-size: 15px;
-    color: var(--espresso);
-    background: var(--white);
-    outline: none;
-    transition: border-color 0.15s;
-  }
-  .input-field:focus { border-color: var(--orange); }
-  .badge-match { background: var(--green-light); color: var(--green); font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 12px; letter-spacing: 0.5px; }
-  .badge-tolerance { background: var(--amber-light); color: var(--amber); font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-  .badge-alert { background: var(--red-light); color: var(--red); font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-  .badge-pending { background: var(--blue-light); color: var(--blue); font-weight: 600; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-  .badge-active { background: #F0FDF4; color: #15803D; font-weight: 600; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-  .badge-locked { background: #F5F3FF; color: #7C3AED; font-weight: 600; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-
-  /* Bottom Nav */
-  .bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0; right: 0;
-    background: var(--white);
-    border-top: 1px solid var(--border);
-    display: flex;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    z-index: 50;
-  }
-  .bottom-nav-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 10px 4px 8px;
-    gap: 4px;
-    cursor: pointer;
-    color: var(--espresso-light);
-    font-size: 11px;
-    font-weight: 500;
-    transition: color 0.15s;
-    border: none;
-    background: none;
-  }
-  .bottom-nav-item.active { color: var(--orange); }
-  .bottom-nav-item.active svg { stroke: var(--orange); }
-
-  /* Sidebar for desktop */
-  .sidebar {
-    width: 240px;
-    min-height: 100dvh;
-    background: var(--espresso);
-    color: white;
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    left: 0; top: 0;
-    z-index: 40;
-  }
-  .sidebar-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 20px;
-    color: rgba(255,255,255,0.65);
-    cursor: pointer;
-    border: none;
-    background: none;
-    width: 100%;
-    text-align: left;
-    font-size: 14px;
-    font-weight: 500;
-    border-radius: 8px;
-    margin: 1px 8px;
-    width: calc(100% - 16px);
-    transition: background 0.15s, color 0.15s;
-  }
-  .sidebar-item:hover { background: rgba(255,255,255,0.08); color: white; }
-  .sidebar-item.active { background: var(--orange); color: white; }
-  .sidebar-item.active svg { stroke: white; }
-
-  /* Modal overlay */
-  .modal-overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 100;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 0;
-  }
-  @media (min-width: 640px) {
-    .modal-overlay { align-items: center; padding: 24px; }
-  }
-  .modal-box {
-    background: var(--white);
-    width: 100%;
-    max-width: 480px;
-    border-radius: 20px 20px 0 0;
-    padding: 24px 20px 32px;
-    max-height: 92dvh;
-    overflow-y: auto;
-  }
-  @media (min-width: 640px) {
-    .modal-box { border-radius: 16px; padding: 28px; }
-  }
-
-  /* Status pulse */
-  .pulse-green { animation: pulse-g 2s infinite; }
-  @keyframes pulse-g {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.4); }
-    50% { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0); }
-  }
-
-  /* Print styles */
-  @media print {
-    .no-print { display: none !important; }
-    body { background: white; }
-    .card { border: 1px solid #ccc; page-break-inside: avoid; }
-    .sidebar, .bottom-nav { display: none !important; }
-  }
-
-  /* Toasts */
-  #toast-container {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 340px;
-    pointer-events: none;
-  }
-  .toast {
-    background: var(--espresso);
-    color: white;
-    padding: 12px 16px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    animation: slideIn 0.25s ease;
-    pointer-events: all;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .toast.success { background: var(--green); }
-  .toast.error { background: var(--red); }
-  .toast.warning { background: var(--amber); }
-  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
-
-  /* PIN input */
-  .pin-dot {
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    background: var(--border);
-    transition: background 0.15s;
-  }
-  .pin-dot.filled { background: var(--orange); }
-  .pin-btn {
-    width: 72px; height: 72px;
-    border-radius: 50%;
-    background: var(--white);
-    border: 1.5px solid var(--border);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--espresso);
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: background 0.15s, transform 0.1s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .pin-btn:hover { background: var(--ivory); }
-  .pin-btn:active { transform: scale(0.93); background: var(--orange-light); }
-
-  /* POS Menu Card */
-  .menu-card {
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    cursor: pointer;
-    background: var(--white);
-    transition: border-color 0.15s, background 0.15s;
-    text-align: left;
-    position: relative;
-  }
-  .menu-card:hover { border-color: var(--orange); background: var(--orange-light); }
-  .menu-card.selected { border-color: var(--orange); background: var(--orange-light); }
-  .menu-card .qty-badge {
-    position: absolute;
-    top: -8px; right: -8px;
-    background: var(--orange);
-    color: white;
-    border-radius: 50%;
-    width: 24px; height: 24px;
-    font-size: 12px; font-weight: 700;
-    display: flex; align-items: center; justify-content: center;
-  }
-
-  /* Tab nav */
-  .tab-nav {
-    display: flex;
-    background: var(--ivory);
-    border-radius: 10px;
-    padding: 4px;
-    gap: 2px;
-  }
-  .tab-btn {
-    flex: 1;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    border: none;
-    background: none;
-    color: var(--espresso-light);
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-  .tab-btn.active {
-    background: var(--white);
-    color: var(--espresso);
-    font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  }
-
-  /* Scroll shadow */
-  .scroll-x { overflow-x: auto; }
-  .scroll-x::-webkit-scrollbar { height: 4px; }
-  .scroll-x::-webkit-scrollbar-track { background: transparent; }
-  .scroll-x::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-
-  /* Loading spinner */
-  .spinner {
-    width: 20px; height: 20px;
-    border: 2.5px solid rgba(255,255,255,0.3);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-    display: inline-block;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Number separator indicator */
-  .rp-label { font-size: 11px; color: var(--espresso-light); font-weight: 500; letter-spacing: 0.3px; }
-
-  /* Notification dot */
-  .notif-dot {
-    position: absolute;
-    top: -4px; right: -4px;
-    background: var(--red);
-    border-radius: 50%;
-    width: 16px; height: 16px;
-    font-size: 10px;
-    color: white;
-    font-weight: 700;
-    display: flex; align-items: center; justify-content: center;
-  }
-
-  /* Desktop layout */
-  @media (min-width: 768px) {
-    .main-content { margin-left: 240px; }
-    .bottom-nav { display: none; }
-    .sidebar { display: flex; }
-  }
-  @media (max-width: 767px) {
-    .sidebar { display: none; }
-    .main-content { margin-left: 0; padding-bottom: 76px; }
-  }
-
-  /* Divider */
-  .section-divider {
-    border: none;
-    border-top: 1px solid var(--border);
-    margin: 16px 0;
-  }
-  /* Strikethrough for voided tx */
-  .voided-row { opacity: 0.5; text-decoration: line-through; }
-
-  /* Triangulation result box */
-  .tri-box {
-    border-radius: 12px;
-    padding: 16px 20px;
-    text-align: center;
-  }
-  .tri-box.match { background: var(--green-light); border: 2px solid var(--green); }
-  .tri-box.tolerance { background: var(--amber-light); border: 2px solid var(--amber); }
-  .tri-box.alert { background: var(--red-light); border: 2px solid var(--red); }
+body{background:#FAF8F5;color:#292524;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.num{font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.card{background:#fff;border:1px solid #E7E5E4;border-radius:12px;padding:16px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;background:#C2410C;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:focus-visible,.inp:focus-visible,.chip:focus-visible{outline:3px solid #292524;outline-offset:2px}
+.btn.alt{background:#292524}.btn.ghost{background:#fff;color:#292524;border:1px solid #E7E5E4}
+.btn.red{background:#B91C1C}.btn.grn{background:#047857}.btn:disabled{opacity:.4}
+.inp{min-height:44px;width:100%;border:1px solid #D6D3D1;border-radius:10px;padding:0 12px;background:#fff}
+textarea.inp{padding:10px 12px;min-height:80px}
+.chip{min-height:44px;padding:0 14px;border:1px solid #D6D3D1;border-radius:10px;background:#fff;font-weight:600}
+.chip.on{background:#292524;color:#fff;border-color:#292524}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px}
+.b-g{background:#D1FAE5;color:#065F46}.b-y{background:#FEF3C7;color:#92400E}.b-r{background:#FEE2E2;color:#991B1B}.b-n{background:#E7E5E4;color:#44403C}
+.nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;font-weight:600;cursor:pointer}
+.nav a.on{background:#FFEDD5;color:#C2410C}
+.bnav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E7E5E4;display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.bnav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;cursor:pointer}
+.bnav a.on{color:#C2410C}
+.ov{position:fixed;inset:0;background:rgba(41,37,36,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:768px){.ov{align-items:center}}
+.ov>div{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:20px}
+@media(min-width:768px){.ov>div{border-radius:16px}}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid #E7E5E4;text-align:left;vertical-align:top}
+.tw{overflow-x:auto}
+@media print{body *{visibility:hidden}#lkh,#lkh *{visibility:visible}#lkh{position:absolute;left:0;top:0;width:100%}.noprint{display:none!important}}
 </style>
 </head>
 <body>
-
-<div id="toast-container"></div>
-
-<!-- ===== LOGIN SCREEN ===== -->
-<div id="screen-login" class="min-h-dvh flex flex-col items-center justify-center px-4 py-8">
-  <div class="w-full max-w-sm">
-    <!-- Brand -->
-    <div class="text-center mb-8">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style="background:var(--orange)">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      </div>
-      <h1 class="text-2xl font-bold" style="color:var(--espresso)">AGS Control</h1>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Mediator Settlement & Kontrol Operasional</p>
-      <p class="text-xs mt-0.5 font-medium" style="color:var(--orange)">Ayam Geprek Sarjana — Kopma UNY</p>
-    </div>
-
-    <!-- Role selection -->
-    <div id="login-step-role" class="card">
-      <p class="text-sm font-semibold mb-4" style="color:var(--espresso-light)">Pilih Role Anda</p>
-      <div class="flex flex-col gap-3">
-        <button onclick="selectRole('kasir_ags','1111')" class="role-btn" data-role="kasir_ags">
-          <div class="flex items-center gap-3 w-full">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--orange-light)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            </div>
-            <div class="text-left">
-              <div class="font-semibold text-sm">Kasir AGS</div>
-              <div class="text-xs" style="color:var(--espresso-light)">Operasional Gerai</div>
-            </div>
-          </div>
-        </button>
-        <button onclick="selectRole('kasir_pusat','2222')" class="role-btn" data-role="kasir_pusat">
-          <div class="flex items-center gap-3 w-full">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:#EFF6FF">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-            </div>
-            <div class="text-left">
-              <div class="font-semibold text-sm">Kasir Pusat Kopma</div>
-              <div class="text-xs" style="color:var(--espresso-light)">Verifikasi Kas & Eksekusi Settlement</div>
-            </div>
-          </div>
-        </button>
-        <button onclick="selectRole('manajemen','3333')" class="role-btn" data-role="manajemen">
-          <div class="flex items-center gap-3 w-full">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--green-light)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-            </div>
-            <div class="text-left">
-              <div class="font-semibold text-sm">Manajemen Bidang Usaha</div>
-              <div class="text-xs" style="color:var(--espresso-light)">Otorisator & Executive Control</div>
-            </div>
-          </div>
-        </button>
-      </div>
-
-      <!-- Demo credentials hint -->
-      <div class="mt-5 p-3 rounded-xl" style="background:var(--amber-light); border:1px solid #FDE68A">
-        <p class="text-xs font-semibold mb-1" style="color:var(--amber)">📌 Info PIN Demo</p>
-        <div class="text-xs space-y-0.5" style="color:#92400E">
-          <div>Kasir AGS: <span class="font-mono-num font-bold">1111</span></div>
-          <div>Kasir Pusat: <span class="font-mono-num font-bold">2222</span></div>
-          <div>Manajemen: <span class="font-mono-num font-bold">3333</span></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- PIN Entry -->
-    <div id="login-step-pin" class="card hidden">
-      <button onclick="backToRoleSelect()" class="flex items-center gap-2 text-sm mb-5" style="color:var(--espresso-light); background:none; border:none; cursor:pointer; padding:0">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-        Ganti Role
-      </button>
-      <div id="pin-role-label" class="text-center mb-6">
-        <div class="text-sm font-medium" style="color:var(--espresso-light)">Masuk sebagai</div>
-        <div id="pin-role-name" class="text-lg font-bold mt-1"></div>
-      </div>
-      <!-- Dots -->
-      <div class="flex justify-center gap-4 mb-8">
-        <div class="pin-dot" id="dot-0"></div>
-        <div class="pin-dot" id="dot-1"></div>
-        <div class="pin-dot" id="dot-2"></div>
-        <div class="pin-dot" id="dot-3"></div>
-      </div>
-      <!-- Numpad -->
-      <div class="grid grid-cols-3 gap-3 max-w-xs mx-auto">
-        <button class="pin-btn" onclick="pinInput('1')">1</button>
-        <button class="pin-btn" onclick="pinInput('2')">2</button>
-        <button class="pin-btn" onclick="pinInput('3')">3</button>
-        <button class="pin-btn" onclick="pinInput('4')">4</button>
-        <button class="pin-btn" onclick="pinInput('5')">5</button>
-        <button class="pin-btn" onclick="pinInput('6')">6</button>
-        <button class="pin-btn" onclick="pinInput('7')">7</button>
-        <button class="pin-btn" onclick="pinInput('8')">8</button>
-        <button class="pin-btn" onclick="pinInput('9')">9</button>
-        <div></div>
-        <button class="pin-btn" onclick="pinInput('0')">0</button>
-        <button class="pin-btn" onclick="pinBackspace()">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
-        </button>
-      </div>
-      <div id="pin-error" class="text-center text-sm mt-4 hidden" style="color:var(--red)">PIN salah. Coba lagi.</div>
-    </div>
-
-    <!-- Settings & Reset -->
-    <div class="mt-4 flex gap-2">
-      <button onclick="openSettings()" class="btn-secondary text-sm" style="font-size:13px; min-height:40px">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41"/></svg>
-        Koneksi API
-      </button>
-      <button onclick="resetDemo()" class="btn-secondary text-sm" style="font-size:13px; min-height:40px; color:var(--red); border-color:var(--red)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg>
-        Reset Demo
-      </button>
-    </div>
-    <!-- Mode indicator -->
-    <p id="mode-indicator" class="text-center text-xs mt-3" style="color:var(--espresso-light)"></p>
-  </div>
-</div>
-
-<!-- ===== MAIN APP ===== -->
-<div id="screen-app" class="hidden">
-
-  <!-- SIDEBAR (desktop) -->
-  <nav class="sidebar" id="sidebar">
-    <div class="p-5 pb-4">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--orange)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        </div>
-        <div>
-          <div class="font-bold text-white text-sm leading-tight">AGS Control</div>
-          <div class="text-xs" style="color:rgba(255,255,255,0.5)">Kopma UNY</div>
-        </div>
-      </div>
-      <!-- User info -->
-      <div class="mt-4 p-3 rounded-xl" style="background:rgba(255,255,255,0.08)">
-        <div id="sidebar-role" class="text-xs font-semibold" style="color:var(--orange)"></div>
-        <div id="sidebar-shift-status" class="text-xs mt-1" style="color:rgba(255,255,255,0.6)"></div>
-      </div>
-    </div>
-    <div class="flex-1 overflow-y-auto px-2 pb-4">
-      <div id="sidebar-nav-items"></div>
-    </div>
-    <div class="p-4 border-t" style="border-color:rgba(255,255,255,0.1)">
-      <!-- Sync status -->
-      <div class="flex items-center gap-2 mb-3">
-        <div id="sync-dot-sidebar" class="w-2 h-2 rounded-full" style="background:var(--espresso-light)"></div>
-        <span id="sync-label-sidebar" class="text-xs" style="color:rgba(255,255,255,0.4)">Mode Demo Lokal</span>
-      </div>
-      <button onclick="logout()" class="btn-secondary w-full text-sm" style="min-height:38px; font-size:13px; background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.15); color:rgba(255,255,255,0.7)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        Keluar
-      </button>
-    </div>
-  </nav>
-
-  <!-- MAIN CONTENT -->
-  <main class="main-content min-h-dvh" id="main-content">
-    <!-- Header (mobile only) -->
-    <header class="sticky top-0 z-30 px-4 py-3 flex items-center justify-between no-print" style="background:var(--white); border-bottom:1px solid var(--border)">
-      <div>
-        <div class="font-bold text-sm" style="color:var(--espresso)">AGS Control</div>
-        <div id="header-role" class="text-xs" style="color:var(--espresso-light)"></div>
-      </div>
-      <div class="flex items-center gap-3">
-        <!-- Sync indicator -->
-        <div class="flex items-center gap-1.5">
-          <div id="sync-dot" class="w-2 h-2 rounded-full" style="background:var(--espresso-light)"></div>
-          <span id="sync-label" class="text-xs" style="color:var(--espresso-light)">Demo</span>
-        </div>
-        <!-- Notification bell -->
-        <button onclick="navigateTo('notifications')" class="relative p-1" style="background:none;border:none;cursor:pointer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--espresso)" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span id="notif-badge" class="notif-dot hidden">0</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Page content -->
-    <div id="page-content" class="p-4 md:p-6 max-w-5xl mx-auto"></div>
-  </main>
-
-  <!-- BOTTOM NAV (mobile) -->
-  <nav class="bottom-nav no-print" id="bottom-nav">
-    <div id="bottom-nav-items" class="flex w-full"></div>
-  </nav>
-</div>
-
-<!-- ===== MODALS ===== -->
-<!-- Settings Modal -->
-<div id="modal-settings" class="modal-overlay hidden">
-  <div class="modal-box">
-    <div class="flex items-center justify-between mb-5">
-      <h3 class="font-bold text-lg">Pengaturan Koneksi API</h3>
-      <button onclick="closeModal('modal-settings')" style="background:none;border:none;cursor:pointer">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--espresso-light)" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="p-4 rounded-xl mb-4" style="background:var(--blue-light); border:1px solid #BFDBFE">
-      <p class="text-xs font-semibold mb-1" style="color:var(--blue)">Cara menghubungkan ke Google Sheets:</p>
-      <ol class="text-xs space-y-1" style="color:#1E40AF; list-style:decimal; padding-left:16px">
-        <li>Buka Google Apps Script, paste kode <code>Code.gs</code></li>
-        <li>Klik Deploy → New Deployment → Web App</li>
-        <li>Set "Execute as: Me", "Who has access: Anyone"</li>
-        <li>Copy URL Web App, paste di bawah ini</li>
-      </ol>
-    </div>
-    <label class="block text-sm font-semibold mb-2">URL Google Apps Script Web App</label>
-    <input id="api-url-input" type="url" class="input-field" placeholder="https://script.google.com/macros/s/...">
-    <div class="flex gap-2 mt-4">
-      <button onclick="saveApiUrl()" class="btn-primary">Simpan & Aktifkan</button>
-      <button onclick="clearApiUrl()" class="btn-secondary" style="color:var(--red)">Hapus URL</button>
-    </div>
-    <p class="text-xs mt-3" style="color:var(--espresso-light)">Jika URL kosong, aplikasi berjalan dalam Mode Demo Lokal (localStorage).</p>
-  </div>
-</div>
-
-<!-- Receipt Modal -->
-<div id="modal-receipt" class="modal-overlay hidden">
-  <div class="modal-box">
-    <div class="text-center mb-4">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3" style="background:var(--green-light)">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
-      <h3 class="font-bold text-lg">Transaksi Berhasil</h3>
-    </div>
-    <div id="receipt-content" class="p-4 rounded-xl mb-4" style="background:var(--ivory); font-family:monospace; font-size:13px; line-height:1.7"></div>
-    <button id="receipt-no-struk-btn" onclick="claimNoReceipt()" class="btn-secondary mb-3" style="border-color:var(--amber); color:var(--amber)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      Klaim Tanpa Struk (Gratis)
-    </button>
-    <button onclick="closeReceiptModal()" class="btn-primary">Selesai</button>
-  </div>
-</div>
-
-<!-- Void Request Modal -->
-<div id="modal-void" class="modal-overlay hidden">
-  <div class="modal-box">
-    <div class="flex items-center justify-between mb-5">
-      <h3 class="font-bold text-lg">Ajukan Void / Diskon</h3>
-      <button onclick="closeModal('modal-void')" style="background:none;border:none;cursor:pointer">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--espresso-light)" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div id="void-tx-info" class="p-3 rounded-xl mb-4" style="background:var(--ivory)"></div>
-    <label class="block text-sm font-semibold mb-2">Jenis Pengajuan</label>
-    <select id="void-type" class="input-field mb-4">
-      <option value="VOID">Void (Batalkan Transaksi)</option>
-      <option value="DISCOUNT">Diskon / Koreksi Harga</option>
-    </select>
-    <div id="void-discount-field" class="hidden mb-4">
-      <label class="block text-sm font-semibold mb-2">Nominal Diskon (Rp)</label>
-      <input id="void-discount-amount" type="number" class="input-field" placeholder="0">
-    </div>
-    <label class="block text-sm font-semibold mb-2">Alasan Pengajuan *</label>
-    <select id="void-reason" class="input-field mb-5">
-      <option value="">-- Pilih Alasan --</option>
-      <option value="Salah pesanan">Salah pesanan</option>
-      <option value="Pelanggan membatalkan">Pelanggan membatalkan</option>
-      <option value="Input ganda">Input ganda (duplikat)</option>
-      <option value="Keluhan kualitas">Keluhan kualitas produk</option>
-      <option value="Diskon promosi">Diskon promosi/event</option>
-      <option value="Lainnya">Lainnya</option>
-    </select>
-    <button onclick="submitVoidRequest()" class="btn-primary" style="background:var(--amber)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-      Ajukan ke Manajemen
-    </button>
-    <p class="text-xs text-center mt-3" style="color:var(--espresso-light)">Pengajuan akan diteruskan ke Manajemen Bidang Usaha untuk disetujui.</p>
-  </div>
-</div>
-
-<!-- LKH Print Modal -->
-<div id="modal-lkh" class="modal-overlay hidden">
-  <div class="modal-box" style="max-width:600px">
-    <div class="flex items-center justify-between mb-4 no-print">
-      <h3 class="font-bold text-lg">Laporan Keuangan Harian (LKH)</h3>
-      <div class="flex gap-2">
-        <button onclick="window.print()" class="btn-primary" style="min-height:36px; padding:0 14px; font-size:13px; width:auto">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          Cetak
-        </button>
-        <button onclick="closeModal('modal-lkh')" style="background:none;border:none;cursor:pointer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--espresso-light)" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-    </div>
-    <div id="lkh-content" class="text-sm" style="line-height:1.8"></div>
-  </div>
-</div>
-
-<!-- Generic Confirm Modal -->
-<div id="modal-confirm" class="modal-overlay hidden">
-  <div class="modal-box" style="max-width:380px">
-    <div class="text-center mb-4">
-      <div id="confirm-icon-wrap" class="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3"></div>
-      <h3 id="confirm-title" class="font-bold text-lg"></h3>
-      <p id="confirm-desc" class="text-sm mt-2" style="color:var(--espresso-light)"></p>
-    </div>
-    <div id="confirm-extra"></div>
-    <div class="flex gap-2 mt-4">
-      <button id="confirm-cancel-btn" onclick="closeModal('modal-confirm')" class="btn-secondary">Batal</button>
-      <button id="confirm-ok-btn" class="btn-primary">Lanjutkan</button>
-    </div>
-  </div>
-</div>
-
+<div id="app"></div>
 <script>
-// ============================================================
-// AGS CONTROL — VANILLA JS ENGINE
-// ============================================================
+/* ===== Konstanta ===== */
+const LS_STATE='ags_state_v1', LS_API='ags_api_url', POLL_MS=8000;
+const ROLES={ags:{name:'Kasir AGS',sub:'Operasional Gerai',pin:'1111'},pusat:{name:'Kasir Pusat Kopma UNY',sub:'Verifikasi Kas & Eksekusi Settlement',pin:'2222'},mgmt:{name:'Manajemen Bidang Usaha / PJ AGS',sub:'Otorisator Independen & Executive Control',pin:'3333'}};
+const TABS={ags:[['pos','POS','shopping-cart'],['stok','Stok','package'],['tutup','Tutup Shift','lock']],
+ pusat:[['modal','Modal','wallet'],['settle','Settlement','scale'],['nontunai','Non-Tunai','credit-card']],
+ mgmt:[['auth','Otorisasi','shield-check'],['lkh','Validasi LKH','file-check'],['dash','Dashboard','layout-dashboard'],['audit','Audit Log','scroll-text']]};
+const MENU=[{id:'m1',n:'Paket Ayam Geprek Original',p:15000,u:{ayam:1,beras:1}},{id:'m2',n:'Geprek Mozarella',p:20000,u:{ayam:1,beras:1}},{id:'m3',n:'Tahu Geprek',p:10000,u:{tahu:2,beras:1}},{id:'m4',n:'Es Teh',p:4000,u:{}}];
+const STOK=[['ayam','Ayam Potong','pcs'],['beras','Beras','porsi'],['tahu','Tahu','pcs']];
+const CH=[['tunai','Tunai'],['qris','QRIS Dinamis'],['grab','GrabFood (OFD)'],['shopee','ShopeeFood (OFD)']];
+const REASONS=['Salah input pesanan','Pelanggan batal','Pesanan salah dibuat','Komplain kualitas','Lainnya'];
+const RATES={qris:0.7,grab:20,shopee:20};
+const COLL={shifts:'Shifts',transactions:'Transactions',voids:'VoidRequests',stock:'StockOpname',audit:'AuditLogs'};
+const DENOMS=[100000,50000,20000,10000,5000,2000,1000,500,200,100];
 
-// ---- STATE ----
-let APP = {
-  role: null,
-  apiUrl: localStorage.getItem('ags_api_url') || '',
-  state: {
-    shifts: [],
-    transactions: [],
-    voidRequests: [],
-    stockOpname: [],
-    auditLogs: []
-  },
-  currentPage: 'home',
-  pollingTimer: null,
-  pendingTx: null,  // for receipt modal
-  pendingVoidTxId: null,
-  pinBuffer: '',
-  selectedRole: null,
-  selectedRolePin: null,
-  lastSync: null
-};
+/* ===== State ===== */
+const empty=()=>({shifts:[],transactions:[],voids:[],stock:[],audit:[]});
+let S=(()=>{try{return Object.assign(empty(),JSON.parse(localStorage.getItem(LS_STATE)||'{}'))}catch(e){return empty()}})();
+let ses=(()=>{try{return JSON.parse(sessionStorage.getItem('ags_ses')||'null')}catch(e){return null}})();
+let ui={tab:null,cart:{},ch:'tunai',modal:null,net:'demo',err:''};
+const api=()=>(localStorage.getItem(LS_API)||'').trim();
+const persist=()=>{try{localStorage.setItem(LS_STATE,JSON.stringify(S))}catch(e){}};
+const uid=p=>p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6).toUpperCase();
+const rp=n=>'Rp '+(Math.round(n)||0).toLocaleString('id-ID');
+const wib=t=>new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' WIB';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const val=id=>($(id)?$(id).value.trim():'');
+const num=id=>parseInt(val(id).replace(/\D/g,''))||0;
 
-// ---- MENUS ----
-const MENUS = [
-  { id: 'M1', name: 'Geprek Original', price: 15000, emoji: '🍗' },
-  { id: 'M2', name: 'Geprek Mozarella', price: 20000, emoji: '🧀' },
-  { id: 'M3', name: 'Tahu Geprek', price: 10000, emoji: '🫙' },
-  { id: 'M4', name: 'Es Teh Manis', price: 4000, emoji: '🧋' },
-  { id: 'M5', name: 'Geprek Spesial', price: 18000, emoji: '⭐' },
-  { id: 'M6', name: 'Geprek Double', price: 25000, emoji: '🔥' },
-];
-
-// Stock items
-const STOCK_ITEMS = [
-  { id: 'S1', name: 'Ayam Potong', unit: 'pcs', menuIds: ['M1','M2','M5','M6'], perItem: 1 },
-  { id: 'S2', name: 'Beras', unit: 'porsi', menuIds: ['M1','M2','M3','M5','M6'], perItem: 1 },
-  { id: 'S3', name: 'Tahu', unit: 'pcs', menuIds: ['M3'], perItem: 2 },
-  { id: 'S4', name: 'Es Teh Bahan', unit: 'gelas', menuIds: ['M4'], perItem: 1 },
-];
-
-// POS Cart state
-let cart = {};
-let selectedPaymentMethod = 'TUNAI';
-let selectedChannel = 'KASIR';
-
-// ============================================================
-// UTILITY FUNCTIONS
-// ============================================================
-function formatRp(n) {
-  if (n === undefined || n === null || n === '') return 'Rp 0';
-  return 'Rp ' + Number(n).toLocaleString('id-ID');
-}
-
-function formatTs(ts) {
-  if (!ts) return '-';
-  try {
-    const d = new Date(ts);
-    return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }) +
-      ' ' + d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' }) + ' WIB';
-  } catch(e) { return ts; }
-}
-
-function formatDate(ts) {
-  if (!ts) return '-';
-  try {
-    const d = new Date(ts);
-    return d.toLocaleDateString('id-ID', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
-  } catch(e) { return ts; }
-}
-
-function uid(prefix) {
-  return (prefix||'ID') + '_' + Date.now() + '_' + Math.random().toString(36).substr(2,5).toUpperCase();
-}
-
-function toast(msg, type = 'default') {
-  const container = document.getElementById('toast-container');
-  const el = document.createElement('div');
-  el.className = 'toast ' + type;
-  const icons = { success:'✓', error:'✗', warning:'⚠' };
-  el.textContent = (icons[type]||'') + (icons[type]?' ':'') + msg;
-  container.appendChild(el);
-  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3200);
-}
-
-function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
-function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-function showConfirm(opts) {
-  const { title, desc, okLabel, okClass, onOk, iconHtml, extra } = opts;
-  document.getElementById('confirm-title').textContent = title || 'Konfirmasi';
-  document.getElementById('confirm-desc').textContent = desc || '';
-  document.getElementById('confirm-extra').innerHTML = extra || '';
-  const okBtn = document.getElementById('confirm-ok-btn');
-  okBtn.textContent = okLabel || 'Lanjutkan';
-  okBtn.className = okClass || 'btn-primary';
-  okBtn.onclick = () => { closeModal('modal-confirm'); onOk && onOk(); };
-  const iconWrap = document.getElementById('confirm-icon-wrap');
-  iconWrap.innerHTML = iconHtml || '';
-  iconWrap.style.background = opts.iconBg || 'var(--orange-light)';
-  showModal('modal-confirm');
-}
-
-// ============================================================
-// LOGIN & AUTH
-// ============================================================
-const ROLE_LABELS = {
-  kasir_ags: 'Kasir AGS',
-  kasir_pusat: 'Kasir Pusat Kopma UNY',
-  manajemen: 'Manajemen Bidang Usaha'
-};
-
-const ROLE_PINS = {
-  kasir_ags: '1111',
-  kasir_pusat: '2222',
-  manajemen: '3333'
-};
-
-document.querySelectorAll('.role-btn').forEach(btn => {
-  btn.style.cssText = 'border:1.5px solid var(--border); border-radius:12px; padding:14px; background:var(--white); cursor:pointer; transition:border-color 0.15s, background 0.15s; text-align:left; width:100%;';
-  btn.onmouseover = () => { btn.style.borderColor = 'var(--orange)'; btn.style.background = 'var(--orange-light)'; };
-  btn.onmouseout = () => { btn.style.borderColor = 'var(--border)'; btn.style.background = 'var(--white)'; };
-});
-
-function selectRole(role, pin) {
-  APP.selectedRole = role;
-  APP.selectedRolePin = pin;
-  APP.pinBuffer = '';
-  document.getElementById('pin-role-name').textContent = ROLE_LABELS[role];
-  updatePinDots();
-  document.getElementById('pin-error').classList.add('hidden');
-  document.getElementById('login-step-role').classList.add('hidden');
-  document.getElementById('login-step-pin').classList.remove('hidden');
-}
-
-function backToRoleSelect() {
-  document.getElementById('login-step-role').classList.remove('hidden');
-  document.getElementById('login-step-pin').classList.add('hidden');
-  APP.pinBuffer = '';
-}
-
-function pinInput(digit) {
-  if (APP.pinBuffer.length >= 4) return;
-  APP.pinBuffer += digit;
-  updatePinDots();
-  if (APP.pinBuffer.length === 4) {
-    setTimeout(checkPin, 150);
+function upsert(coll,obj){
+  obj.updatedAt=Date.now();
+  const a=S[coll],i=a.findIndex(x=>x.id===obj.id);
+  if(i>=0){if(coll==='audit')return;a[i]=obj}else a.push(obj);
+  persist();
+  if(api()){
+    fetch(api(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sheet:COLL[coll],row:obj})})
+      .then(r=>r.json()).then(j=>{ui.net=j.ok?'online':'error';ui.err=j.ok?'':(j.error||'');if(!j.ok)toast(j.error||'Gagal simpan ke server')}).catch(()=>{ui.net='error'});
   }
 }
+function log(action,detail){upsert('audit',{id:uid('LOG'),ts:Date.now(),actor:ROLES[ses.role].name,action,detail})}
+function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#292524;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-weight:600';document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
 
-function pinBackspace() {
-  APP.pinBuffer = APP.pinBuffer.slice(0, -1);
-  updatePinDots();
-  document.getElementById('pin-error').classList.add('hidden');
-}
-
-function updatePinDots() {
-  for (let i = 0; i < 4; i++) {
-    const dot = document.getElementById('dot-' + i);
-    if (i < APP.pinBuffer.length) dot.classList.add('filled');
-    else dot.classList.remove('filled');
-  }
-}
-
-function checkPin() {
-  if (APP.pinBuffer === ROLE_PINS[APP.selectedRole]) {
-    APP.role = APP.selectedRole;
-    loginSuccess();
-  } else {
-    document.getElementById('pin-error').classList.remove('hidden');
-    APP.pinBuffer = '';
-    updatePinDots();
-  }
-}
-
-function loginSuccess() {
-  document.getElementById('screen-login').classList.add('hidden');
-  document.getElementById('screen-app').classList.remove('hidden');
-  setupRoleUI();
-  loadState();
-  startPolling();
-  navigateTo('home');
-  toast('Selamat datang, ' + ROLE_LABELS[APP.role], 'success');
-}
-
-function logout() {
-  showConfirm({
-    title: 'Keluar dari Sesi?',
-    desc: 'Data yang belum disimpan akan hilang.',
-    okLabel: 'Keluar',
-    okClass: 'btn-red',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
-    iconBg: 'var(--red-light)',
-    onOk: () => {
-      stopPolling();
-      APP.role = null;
-      document.getElementById('screen-app').classList.add('hidden');
-      document.getElementById('screen-login').classList.remove('hidden');
-      document.getElementById('login-step-pin').classList.add('hidden');
-      document.getElementById('login-step-role').classList.remove('hidden');
-    }
+/* ===== Sinkronisasi (polling 8 dtk) ===== */
+function merge(remote){
+  let changed=false;
+  Object.keys(COLL).forEach(k=>{
+    const m=new Map(S[k].map(x=>[x.id,x]));
+    (remote[k]||[]).forEach(r=>{const l=m.get(r.id);if(!l||(r.updatedAt||0)>(l.updatedAt||0)){m.set(r.id,r);changed=true}});
+    S[k]=[...m.values()];
   });
+  return changed;
+}
+async function poll(){
+  if(!api())return;
+  try{
+    const r=await (await fetch(api())).json();
+    if(r&&r.ok){ui.net='online';if(merge(r)){persist();softRender()}else updNet()}else ui.net='error';
+  }catch(e){ui.net='error'}
+  updNet();
+}
+function softRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('app').contains(a)&&!ui.modal)return;render()}
+function updNet(){const e=$('netdot');if(e){e.className='inline-block w-2.5 h-2.5 rounded-full '+(!api()?'bg-amber-500':ui.net==='online'?'bg-emerald-600':'bg-red-600');e.title=!api()?'Mode demo lokal':ui.net==='online'?'Tersambung ke Google Sheets':'Gagal terhubung'}}
+setInterval(poll,POLL_MS);
+
+/* ===== Helper domain ===== */
+const cur=()=>[...S.shifts].filter(s=>!s.locked).sort((a,b)=>a.createdAt-b.createdAt).pop();
+const trxOf=sid=>S.transactions.filter(t=>t.shiftId===sid);
+const sales=sid=>trxOf(sid).filter(t=>t.status!=='VOIDED');
+const byCh=sid=>{const o={tunai:0,qris:0,grab:0,shopee:0};sales(sid).forEach(t=>o[t.channel]+=t.total);return o};
+const posCash=sid=>byCh(sid).tunai;
+function usage(sid){const u={ayam:0,beras:0,tahu:0};trxOf(sid).forEach(t=>t.items.forEach(i=>{const m=MENU.find(x=>x.id===i.id);Object.keys(m.u).forEach(k=>u[k]+=m.u[k]*i.q)}));return u}
+const badge=st=>({MATCH:'<span class="badge b-g">MATCH</span>',WITHIN_TOLERANCE:'<span class="badge b-y">WITHIN TOLERANCE</span>',UNMATCHED:'<span class="badge b-r">UNMATCHED ALERT</span>'}[st]||'');
+const stBadge=s=>{const m={MENUNGGU_KONFIRMASI_MODAL:['b-y','MENUNGGU KONFIRMASI MODAL'],SHIFT_AKTIF:['b-g','SHIFT AKTIF'],MENUNGGU_VERIFIKASI_PUSAT:['b-y','MENUNGGU VERIFIKASI PUSAT'],SETTLED:['b-y','MENUNGGU VALIDASI MANAJEMEN'],LKH_TERKUNCI:['b-n','LKH TERKUNCI']}[s.status]||['b-n',s.status];return `<span class="badge ${m[0]}">${m[1]}</span>`};
+
+/* ===== Login ===== */
+function login(){
+  const r=val('role'),p=val('pin');
+  if(!r||ROLES[r].pin!==p){ui.err='PIN salah.';render();return}
+  ses={role:r};sessionStorage.setItem('ags_ses',JSON.stringify(ses));ui.tab=TABS[r][0][0];ui.err='';log('LOGIN','Masuk ke sistem');render();
+}
+function logout(){ses=null;sessionStorage.removeItem('ags_ses');ui.cart={};render()}
+function loginView(){
+  return `<div class="min-h-screen flex items-center justify-center p-4"><div class="card w-full max-w-md">
+  <h1 class="text-2xl font-extrabold" style="color:#C2410C">AGS Control</h1>
+  <p class="text-sm text-stone-600 mb-4">Sistem Mediator Settlement &amp; Kontrol Operasional · Ayam Geprek Sarjana (Kopma UNY)</p>
+  <label class="text-sm font-semibold">Pilih peran</label>
+  <select id="role" class="inp mb-3">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v.name} — ${v.sub}</option>`).join('')}</select>
+  <label class="text-sm font-semibold">PIN</label>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" class="inp num mb-2" onkeydown="if(event.key==='Enter')login()">
+  ${ui.err?`<p class="text-sm font-semibold" style="color:#B91C1C">${esc(ui.err)}</p>`:''}
+  <button class="btn w-full mt-2" onclick="login()">Masuk</button>
+  <div class="mt-4 p-3 rounded-lg bg-amber-50 text-sm"><b>PIN demo:</b> Kasir AGS <span class="num">1111</span> · Kasir Pusat <span class="num">2222</span> · Manajemen <span class="num">3333</span></div>
+  <div class="mt-3 flex gap-2"><button class="btn ghost flex-1" onclick="openApi()">Pengaturan Koneksi API</button></div></div></div>`;
 }
 
-// ============================================================
-// NAVIGATION
-// ============================================================
-const NAV_ITEMS = {
-  kasir_ags: [
-    { id: 'home', label: 'Beranda', icon: 'home' },
-    { id: 'pos', label: 'Kasir POS', icon: 'shopping-cart' },
-    { id: 'stock', label: 'Stok', icon: 'package' },
-    { id: 'shift', label: 'Shift', icon: 'clock' },
-    { id: 'audit', label: 'Log', icon: 'list' },
-  ],
-  kasir_pusat: [
-    { id: 'home', label: 'Beranda', icon: 'home' },
-    { id: 'settlement', label: 'Settlement', icon: 'check-square' },
-    { id: 'noncash', label: 'Non-Tunai', icon: 'credit-card' },
-    { id: 'audit', label: 'Log', icon: 'list' },
-  ],
-  manajemen: [
-    { id: 'home', label: 'Beranda', icon: 'home' },
-    { id: 'notifications', label: 'Otorisasi', icon: 'bell' },
-    { id: 'dashboard', label: 'Dashboard', icon: 'bar-chart-2' },
-    { id: 'stock', label: 'Stok', icon: 'package' },
-    { id: 'audit', label: 'Log', icon: 'list' },
-  ]
-};
+/* ===== Layout utama ===== */
+function render(){
+  if(!ses){$('app').innerHTML=loginView()+modalHtml();lucide.createIcons();updNet();return}
+  const tabs=TABS[ses.role];if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
+  const nav=tabs.map(t=>`<a class="${ui.tab===t[0]?'on':''}" onclick="go('${t[0]}')"><i data-lucide="${t[2]}" class="w-5 h-5"></i>${t[1]}</a>`).join('');
+  const bnav=tabs.map(t=>`<a class="${ui.tab===t[0]?'on':''}" onclick="go('${t[0]}')"><i data-lucide="${t[2]}" class="w-5 h-5"></i>${t[1]}</a>`).join('');
+  const pend=ses.role==='mgmt'?S.voids.filter(v=>v.status==='PENDING').length:0;
+  $('app').innerHTML=`<div class="md:flex min-h-screen">
+  <aside class="hidden md:flex flex-col w-60 p-4 bg-white border-r" style="border-color:#E7E5E4">
+   <div class="font-extrabold text-xl mb-1" style="color:#C2410C">AGS Control</div><div class="text-xs text-stone-500 mb-4">Kopma UNY</div>
+   <div class="nav flex flex-col gap-1">${nav}</div></aside>
+  <main class="flex-1 min-w-0 pb-24 md:pb-8">
+   <header class="sticky top-0 z-10 bg-white/95 border-b px-4 py-2 flex items-center gap-3 noprint" style="border-color:#E7E5E4">
+    <div class="flex-1 min-w-0"><div class="font-bold truncate">${ROLES[ses.role].name}</div><div class="text-xs text-stone-500 truncate"><span id="netdot"></span> ${ROLES[ses.role].sub}${pend?` · <b style="color:#B91C1C">${pend} menunggu otorisasi</b>`:''}</div></div>
+    <button class="btn ghost" onclick="openApi()" title="Pengaturan Koneksi API"><i data-lucide="settings" class="w-4 h-4"></i></button>
+    <button class="btn ghost" onclick="logout()">Keluar</button></header>
+   <div class="p-4 max-w-4xl mx-auto space-y-4">${view()}</div></main></div>
+  <nav class="bnav md:hidden noprint">${bnav}</nav>${modalHtml()}`;
+  lucide.createIcons();updNet();
+}
+function go(t){ui.tab=t;render()}
+function view(){return ({pos,stok,tutup,modal,settle,nontunai,auth,lkh,dash,audit}[ui.tab]||(()=>''))()}
+function none(msg){return `<div class="card text-stone-600">${msg}</div>`}
+function modalHtml(){return ui.modal?`<div class="ov" onclick="if(event.target===this)closeM()"><div>${ui.modal}</div></div>`:''}
+function openM(h){ui.modal=h;render()}function closeM(){ui.modal=null;render()}
 
-function setupRoleUI() {
-  const role = APP.role;
-  document.getElementById('header-role').textContent = ROLE_LABELS[role];
-  document.getElementById('sidebar-role').textContent = ROLE_LABELS[role];
+/* ===== Pengaturan API ===== */
+function openApi(){openM(`<h3 class="font-bold text-lg mb-2">Pengaturan Koneksi API</h3>
+ <p class="text-sm text-stone-600 mb-2">Tempel URL Web App Google Apps Script (berakhiran <span class="num">/exec</span>). Kosongkan untuk Mode Demo Lokal (localStorage).</p>
+ <input id="apiurl" class="inp mb-3" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(api())}">
+ <div class="flex flex-wrap gap-2"><button class="btn" onclick="saveApi()">Simpan</button>
+ <button class="btn red" onclick="resetDemo()">Reset Data Demo</button><button class="btn ghost" onclick="closeM()">Tutup</button></div>
+ <p class="text-xs text-stone-500 mt-3">Reset hanya menghapus data lokal di perangkat ini. Data di Google Sheets tidak dihapus.</p>`)}
+function saveApi(){const u=val('apiurl');if(u&&!/^https:\/\/script\.google\.com\//.test(u)){toast('URL harus dari script.google.com');return}
+ u?localStorage.setItem(LS_API,u):localStorage.removeItem(LS_API);ui.modal=null;ui.net='demo';render();poll();toast(u?'API tersimpan':'Mode demo lokal aktif')}
+function resetDemo(){if(!confirm('Hapus semua data demo lokal?'))return;S=empty();persist();ui.cart={};ui.modal=null;render()}
 
-  // Build bottom nav
-  const items = NAV_ITEMS[role] || [];
-  const bnContainer = document.getElementById('bottom-nav-items');
-  bnContainer.innerHTML = items.map(item => `
-    <button class="bottom-nav-item" id="bn-${item.id}" onclick="navigateTo('${item.id}')">
-      <div class="relative">
-        <svg id="bn-icon-${item.id}" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${getLucideIcon(item.icon)}</svg>
-        ${item.id === 'notifications' ? '<span id="notif-bn-dot" class="notif-dot hidden">0</span>' : ''}
-      </div>
-      <span>${item.label}</span>
-    </button>
-  `).join('');
-
-  // Build sidebar nav
-  const sbContainer = document.getElementById('sidebar-nav-items');
-  sbContainer.innerHTML = items.map(item => `
-    <button class="sidebar-item" id="sb-${item.id}" onclick="navigateTo('${item.id}')">
-      <div class="relative">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${getLucideIcon(item.icon)}</svg>
-        ${item.id === 'notifications' ? '<span id="notif-sb-dot" class="notif-dot hidden">0</span>' : ''}
-      </div>
-      <span>${item.label}</span>
-    </button>
-  `).join('');
+/* ===== MODUL 1: Modal awal ===== */
+function modal(){
+  const s=cur();let h='';
+  if(!s){h=`<div class="card"><h2 class="font-bold text-lg mb-2">Serahkan Modal Awal (Float)</h2>
+   <label class="text-sm font-semibold">Nominal modal</label><input id="fl" class="inp num mb-3" inputmode="numeric" value="200000">
+   <div class="text-sm font-semibold mb-1">Stok awal bahan utama</div><div class="grid grid-cols-3 gap-2 mb-3">${STOK.map(k=>`<div><div class="text-xs">${k[1]} (${k[2]})</div><input id="sa_${k[0]}" class="inp num" inputmode="numeric" value="${{ayam:50,beras:50,tahu:60}[k[0]]}"></div>`).join('')}</div>
+   <button class="btn w-full" onclick="giveFloat()">Serahkan Modal</button></div>`}
+  else h=`<div class="card"><div class="flex justify-between items-center mb-2"><b>${esc(s.id)}</b>${stBadge(s)}</div><div>Modal awal: <b class="num">${rp(s.float)}</b></div>
+   ${s.status==='MENUNGGU_KONFIRMASI_MODAL'?'<p class="text-sm text-stone-600 mt-2">Menunggu Kasir AGS konfirmasi setelah hitung bersama.</p>':''}</div>`;
+  return h+histTable();
+}
+function giveFloat(){
+  const f=num('fl');if(f<=0){toast('Nominal modal tidak valid');return}
+  const awal={};STOK.forEach(k=>awal[k[0]]=num('sa_'+k[0]));
+  const s={id:uid('SHF'),createdAt:Date.now(),float:f,stockAwal:awal,status:'MENUNGGU_KONFIRMASI_MODAL',locked:false};
+  upsert('shifts',s);log('SERAH_MODAL',`${s.id}: modal ${rp(f)} diserahkan`);render();
+}
+function confirmFloat(){const s=cur();s.status='SHIFT_AKTIF';s.floatSignedAt=Date.now();upsert('shifts',s);log('TERIMA_MODAL',`${s.id}: Kasir AGS menandatangani terima modal ${rp(s.float)}`);render()}
+function histTable(){
+  const rows=[...S.shifts].sort((a,b)=>b.createdAt-a.createdAt).slice(0,8);
+  return `<div class="card"><h3 class="font-bold mb-2">Riwayat shift</h3><div class="tw"><table><tr><th>Shift</th><th>Dibuat</th><th>Status</th></tr>${rows.map(s=>`<tr><td class="num">${esc(s.id)}</td><td>${wib(s.createdAt)}</td><td>${stBadge(s)}</td></tr>`).join('')||'<tr><td colspan=3>Belum ada shift.</td></tr>'}</table></div></div>`;
 }
 
-function navigateTo(page) {
-  APP.currentPage = page;
-  // Update nav active states
-  const items = NAV_ITEMS[APP.role] || [];
-  items.forEach(item => {
-    const bn = document.getElementById('bn-' + item.id);
-    const sb = document.getElementById('sb-' + item.id);
-    if (bn) bn.classList.toggle('active', item.id === page);
-    if (sb) sb.classList.toggle('active', item.id === page);
-  });
-  renderPage();
+/* ===== MODUL 2: POS (Kasir AGS) ===== */
+function needShift(){const s=cur();
+  if(!s)return none('Belum ada shift. Minta Kasir Pusat menyerahkan modal awal.');
+  if(s.status==='MENUNGGU_KONFIRMASI_MODAL')return `<div class="card"><h2 class="font-bold text-lg mb-1">Konfirmasi modal awal</h2><p class="mb-3">Kasir Pusat menyerahkan modal <b class="num">${rp(s.float)}</b>. Hitung bersama, lalu konfirmasi.</p><button class="btn w-full" onclick="confirmFloat()">Konfirmasi &amp; Tanda Tangan Terima</button></div>`;
+  if(s.status!=='SHIFT_AKTIF')return none(`Shift ${esc(s.id)} berstatus ${stBadge(s)}. POS tidak aktif.`);
+  return '';}
+function pos(){
+  const g=needShift();if(g)return g;const s=cur();
+  const items=Object.entries(ui.cart).filter(e=>e[1]>0),tot=items.reduce((a,[id,q])=>a+MENU.find(m=>m.id===id).p*q,0);
+  const mine=trxOf(s.id).sort((a,b)=>b.ts-a.ts).slice(0,10);
+  return `<div class="card"><h2 class="font-bold mb-2">Menu</h2><div class="grid grid-cols-2 gap-2">${MENU.map(m=>`<button class="chip text-left h-auto py-2" onclick="addC('${m.id}',1)"><div>${m.n}</div><div class="num text-sm" style="color:#C2410C">${rp(m.p)}</div>${ui.cart[m.id]?`<div class="text-xs">× ${ui.cart[m.id]}</div>`:''}</button>`).join('')}</div></div>
+  <div class="card"><h3 class="font-bold mb-2">Pesanan</h3>${items.map(([id,q])=>{const m=MENU.find(x=>x.id===id);return `<div class="flex items-center gap-2 py-1"><div class="flex-1">${m.n}</div><button class="chip" onclick="addC('${id}',-1)">−</button><span class="num w-6 text-center">${q}</span><button class="chip" onclick="addC('${id}',1)">+</button><span class="num w-24 text-right">${rp(m.p*q)}</span></div>`}).join('')||'<p class="text-stone-500">Belum ada item.</p>'}
+  <div class="flex justify-between font-bold text-lg mt-2 num"><span>Total pesanan</span><span>${rp(tot)}</span></div>
+  <div class="text-sm font-semibold mt-3 mb-1">Saluran &amp; pembayaran</div><div class="flex flex-wrap gap-2">${CH.map(c=>`<button class="chip ${ui.ch===c[0]?'on':''}" onclick="ui.ch='${c[0]}';render()">${c[1]}</button>`).join('')}</div>
+  <button class="btn w-full mt-3" ${tot?'':'disabled'} onclick="payTrx()">Catat Transaksi &amp; Cetak Struk</button></div>
+  <div class="card"><h3 class="font-bold mb-2">Transaksi terakhir</h3><div class="tw"><table><tr><th>Waktu</th><th>Item</th><th>Nominal</th><th></th></tr>${mine.map(t=>`<tr><td>${wib(t.ts).slice(0,-4)}</td><td>${t.items.map(i=>MENU.find(m=>m.id===i.id).n+' ×'+i.q).join(', ')}<br><span class="text-xs text-stone-500">${CH.find(c=>c[0]===t.channel)[1]}${t.freeClaim?' · KLAIM GRATIS':''}</span></td><td class="num">${rp(t.total)}</td><td>${t.status==='VOIDED'?'<span class="badge b-r">VOID</span>':t.pendingVoid?'<span class="badge b-y">MENUNGGU OTORISASI</span>':t.status==='DISKON'?'<span class="badge b-g">DISKON OK</span>':t.freeClaim?'':`<button class="chip" onclick="voidForm('${t.id}')">Ajukan Void/Diskon</button>`}</td></tr>`).join('')||'<tr><td colspan=4>Belum ada transaksi.</td></tr>'}</table></div>
+  <p class="text-xs text-stone-500 mt-2">Total penjualan shift disembunyikan (blind system) dan baru terbuka saat settlement di Kasir Pusat.</p></div>`;
+}
+function addC(id,d){ui.cart[id]=Math.max(0,(ui.cart[id]||0)+d);render()}
+function payTrx(){
+  const s=cur(),items=Object.entries(ui.cart).filter(e=>e[1]>0).map(([id,q])=>({id,q}));if(!items.length)return;
+  const total=items.reduce((a,i)=>a+MENU.find(m=>m.id===i.id).p*i.q,0);
+  const t={id:uid('TRX'),shiftId:s.id,ts:Date.now(),items,total,channel:ui.ch,status:'OK'};
+  upsert('transactions',t);log('TRANSAKSI',`${t.id} ${CH.find(c=>c[0]===t.channel)[1]} ${rp(total)}`);
+  ui.cart={};
+  openM(`<h3 class="font-bold text-lg mb-2">Struk Tercetak</h3><div class="p-3 border rounded-lg num text-sm" style="border-style:dashed">
+  <div class="font-bold">Ayam Geprek Sarjana</div><div>${wib(t.ts)}</div><div>${t.id}</div><hr class="my-1">
+  ${items.map(i=>{const m=MENU.find(x=>x.id===i.id);return `<div class="flex justify-between"><span>${m.n} ×${i.q}</span><span>${rp(m.p*i.q)}</span></div>`}).join('')}<hr class="my-1"><div class="flex justify-between font-bold"><span>TOTAL</span><span>${rp(total)}</span></div><div>${CH.find(c=>c[0]===t.channel)[1]}</div></div>
+  <div class="flex flex-col gap-2 mt-3"><button class="btn" onclick="closeM()">Selesai</button><button class="btn red" onclick="freeClaim('${t.id}')">Klaim Tanpa Struk (Gratis)</button></div>`);
+}
+function freeClaim(id){
+  if(!confirm('Catat sebagai insiden: pesanan tanpa struk (gratis)? Stok tetap berkurang.'))return;
+  const t=S.transactions.find(x=>x.id===id);t.freeClaim=true;t.origTotal=t.total;t.total=0;upsert('transactions',t);
+  log('INSIDEN_TANPA_STRUK',`${id} dikeluarkan gratis (nilai ${rp(t.origTotal)})`);closeM();
+}
+function voidForm(id){
+  openM(`<h3 class="font-bold text-lg mb-2">Ajukan Void / Diskon</h3><p class="text-sm text-stone-600 mb-2">Keputusan ada di Manajemen. Anda tidak bisa menghapus transaksi langsung.</p>
+  <select id="vt" class="inp mb-2" onchange="$('vd').style.display=this.value==='Diskon'?'block':'none'"><option>Void</option><option>Diskon</option></select>
+  <input id="vd" class="inp num mb-2" style="display:none" inputmode="numeric" placeholder="Nominal diskon (Rp)">
+  <select id="vr" class="inp mb-3">${REASONS.map(r=>`<option>${r}</option>`).join('')}</select>
+  <div class="flex gap-2"><button class="btn flex-1" onclick="sendVoid('${id}')">Kirim Pengajuan</button><button class="btn ghost" onclick="closeM()">Batal</button></div>`);
+}
+function sendVoid(id){
+  const t=S.transactions.find(x=>x.id===id),type=val('vt'),amt=num('vd');
+  if(type==='Diskon'&&(amt<=0||amt>=t.total)){toast('Nominal diskon harus > 0 dan < total');return}
+  const v={id:uid('VOID'),shiftId:t.shiftId,trxId:id,type,reason:val('vr'),amount:type==='Diskon'?amt:t.total,status:'PENDING',ts:Date.now()};
+  t.pendingVoid=v.id;upsert('voids',v);upsert('transactions',t);log('AJUKAN_'+type.toUpperCase(),`${id} ${rp(v.amount)} — ${v.reason}`);closeM();
 }
 
-function getLucideIcon(name) {
-  const icons = {
-    'home': '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
-    'shopping-cart': '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
-    'package': '<line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
-    'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
-    'list': '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
-    'check-square': '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
-    'credit-card': '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
-    'bell': '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
-    'bar-chart-2': '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
-    'alert-triangle': '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-    'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
-    'x-circle': '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
-    'dollar-sign': '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
-    'users': '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-    'trending-up': '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
-    'lock': '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-    'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>',
-    'refresh-cw': '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
-    'archive': '<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>',
-  };
-  return icons[name] || '';
+/* ===== MODUL 3: Stok ===== */
+function stok(){
+  const g=needShift();const s=cur();if(!s)return g;if(g&&s.status!=='MENUNGGU_VERIFIKASI_PUSAT')return g;
+  const u=usage(s.id),row=S.stock.find(x=>x.shiftId===s.id);
+  return `<div class="card"><h2 class="font-bold mb-2">Stok fisik akhir shift</h2>${STOK.map(k=>`<div class="mb-2"><label class="text-sm font-semibold">${k[1]} (${k[2]})</label><input id="sf_${k[0]}" class="inp num" inputmode="numeric" value="${row?row.fisik[k[0]]:''}" ${s.status!=='SHIFT_AKTIF'?'disabled':''}></div>`).join('')}
+  ${s.status==='SHIFT_AKTIF'?'<button class="btn w-full" onclick="saveStok()">Simpan Stok Fisik</button>':''}${row?`<p class="text-sm mt-2" style="color:#047857">Tersimpan ${wib(row.ts)}</p>`:''}
+  <p class="text-xs text-stone-500 mt-2">Stok teoretis &amp; selisih hanya tampil di dashboard Manajemen.</p></div>`;
+}
+function saveStok(){
+  const s=cur(),fisik={};for(const k of STOK){const v=val('sf_'+k[0]);if(v===''){toast('Isi semua stok');return}fisik[k[0]]=parseInt(v)||0}
+  upsert('stock',{id:'STK-'+s.id,shiftId:s.id,awal:s.stockAwal,fisik,ts:Date.now()});log('INPUT_STOK',`${s.id}: ${STOK.map(k=>k[1]+' '+fisik[k[0]]).join(', ')}`);toast('Stok tersimpan');render();
 }
 
-// ============================================================
-// DATA LAYER — localStorage + API
-// ============================================================
-const DEFAULT_STATE = () => ({
-  shifts: [],
-  transactions: [],
-  voidRequests: [],
-  stockOpname: [],
-  auditLogs: [],
-  _version: Date.now()
-});
-
-function loadState() {
-  if (APP.apiUrl) {
-    fetchFromApi();
-  } else {
-    const saved = localStorage.getItem('ags_state');
-    if (saved) {
-      try { APP.state = JSON.parse(saved); } catch(e) { APP.state = DEFAULT_STATE(); }
-    } else {
-      APP.state = DEFAULT_STATE();
-      seedDemoData();
-    }
-    renderPage();
-    updateSyncUI('demo');
-  }
+/* ===== MODUL 4: Tutup Shift ===== */
+function tutup(){
+  const g=needShift();const s=cur();
+  if(s&&s.status==='MENUNGGU_VERIFIKASI_PUSAT'||s&&s.status==='SETTLED')return `<div class="card"><h2 class="font-bold text-lg mb-2">Berita Acara Setoran</h2>${stBadge(s)}<div class="mt-3 space-y-1"><div>Kas fisik laci: <b class="num">${rp(s.close.physical)}</b></div><div>Modal awal (float): <b class="num">${rp(s.float)}</b></div><div>Kas Bersih Setoran (versi Kasir AGS): <b class="num">${rp(s.close.net)}</b></div><div>No. segel: <b class="num">${esc(s.close.seal)}</b></div>${s.close.note?`<div>Catatan: ${esc(s.close.note)}</div>`:''}<div class="text-sm text-stone-500">${wib(s.close.ts)}</div></div></div>`;
+  if(g)return g;
+  const hasStok=S.stock.some(x=>x.shiftId===s.id);
+  return `<div class="card"><h2 class="font-bold mb-1">Blind Cash Count</h2><p class="text-sm text-stone-600 mb-3">Hitung uang di laci. Angka penjualan POS tidak ditampilkan.</p>
+  ${hasStok?'':'<p class="text-sm font-semibold mb-2" style="color:#B91C1C">Isi stok fisik dulu di tab Stok sebelum menutup shift.</p>'}
+  <div class="grid grid-cols-2 gap-2">${DENOMS.map(d=>`<div><label class="text-xs num">${rp(d)}</label><input class="inp num dn" data-d="${d}" inputmode="numeric" placeholder="lembar/keping" oninput="sumDn()"></div>`).join('')}</div>
+  <div class="mt-3 text-sm">Atau isi total langsung:</div><input id="ph" class="inp num mb-2" inputmode="numeric" placeholder="Total uang fisik laci" oninput="sumDn(true)">
+  <div class="p-3 rounded-lg bg-stone-100 num mb-3">Total fisik: <b id="phv">Rp 0</b><br>Modal awal: ${rp(s.float)}<br>Kas Bersih Setoran: <b id="netv">${rp(-s.float)}</b></div>
+  <input id="sg" class="inp num mb-2" placeholder="Nomor segel kantong, mis. SGL-2026-001"><textarea id="cn" class="inp mb-3" placeholder="Catatan (opsional)"></textarea>
+  <button class="btn w-full" ${hasStok?'':'disabled'} onclick="closeShift()">Tutup Shift &amp; Segel</button></div>`;
+}
+function sumDn(direct){
+  let t=0;if(direct){t=num('ph');document.querySelectorAll('.dn').forEach(e=>e.value='')}
+  else{document.querySelectorAll('.dn').forEach(e=>t+=(parseInt(e.value)||0)*parseInt(e.dataset.d));$('ph').value=t||''}
+  $('phv').textContent=rp(t);$('netv').textContent=rp(t-cur().float);
+}
+function closeShift(){
+  const s=cur(),physical=num('ph'),seal=val('sg');
+  if(physical<=0){toast('Isi uang fisik laci');return}if(!seal){toast('Isi nomor segel');return}
+  if(!confirm('Tutup shift dan segel kantong? Tidak bisa dibatalkan.'))return;
+  s.close={physical,net:physical-s.float,seal,note:val('cn'),ts:Date.now()};s.status='MENUNGGU_VERIFIKASI_PUSAT';
+  upsert('shifts',s);log('TUTUP_SHIFT',`${s.id}: segel ${seal}, kas bersih versi AGS ${rp(s.close.net)}`);render();
 }
 
-function saveLocalState() {
-  localStorage.setItem('ags_state', JSON.stringify(APP.state));
+/* ===== MODUL 5: Settlement & Triangulasi ===== */
+function settle(){
+  const s=cur();
+  if(!s||!['MENUNGGU_VERIFIKASI_PUSAT','SETTLED'].includes(s.status))return none('Belum ada setoran masuk untuk diverifikasi.');
+  if(s.status==='MENUNGGU_VERIFIKASI_PUSAT')return `<div class="card"><div class="flex justify-between mb-2"><b>${esc(s.id)}</b>${stBadge(s)}</div>
+  <div class="mb-3">Nomor segel dari Kasir AGS: <b class="num">${esc(s.close.seal)}</b></div>
+  <label class="flex items-center gap-2 min-h-[44px] font-semibold"><input type="checkbox" id="sealok" class="w-5 h-5"> Segel kantong utuh &amp; nomor sesuai</label>
+  <label class="text-sm font-semibold block mt-2">Hasil hitung ulang kas fisik (versi Kasir Pusat, total laci)</label><input id="pc" class="inp num mb-2" inputmode="numeric" placeholder="Total uang fisik (termasuk modal)">
+  <label class="text-sm font-semibold block">Keterangan (wajib bila selisih Rp 1–5.000)</label><input id="tn" class="inp mb-3">
+  <button class="btn w-full" onclick="doSettle()">Eksekusi Settlement POS &amp; Triangulasi</button>
+  <p class="text-xs text-stone-500 mt-2">Angka POS tetap tersembunyi sampai tombol ditekan.</p></div>`;
+  const r=s.settle,d=r.diffs;
+  return `<div class="card"><div class="flex justify-between mb-3"><b>${esc(s.id)}</b>${badge(r.status)}</div>
+  <div class="tw"><table class="num"><tr><td>1. Kasir AGS (kas bersih)</td><td>${rp(r.aN)}</td></tr><tr><td>2. Kasir Pusat (kas bersih)</td><td>${rp(r.pN)}</td></tr><tr><td>3. Log penjualan tunai POS</td><td>${rp(r.pos)}</td></tr>
+  <tr><td>Selisih AGS − POS</td><td>${rp(d.aP)}</td></tr><tr><td>Selisih Pusat − POS</td><td>${rp(d.pP)}</td></tr><tr><td>Selisih AGS − Pusat</td><td>${rp(d.aPu)}</td></tr></table></div>
+  <p class="text-sm mt-2">Segel: ${r.sealOk?'utuh &amp; sesuai':'—'}${r.note?` · Keterangan: ${esc(r.note)}`:''}</p></div>
+  ${r.status==='UNMATCHED'?`<div class="card" style="border-color:#B91C1C"><h3 class="font-bold mb-2" style="color:#B91C1C">Form Investigasi — eskalasi ke Manajemen</h3>${s.invPusat?`<p>${esc(s.invPusat)}</p>`:`<textarea id="inv" class="inp mb-2" placeholder="Kronologi dan temuan awal"></textarea><button class="btn red w-full" onclick="saveInv()">Kirim ke Manajemen</button>`}</div>`:''}`;
+}
+function doSettle(){
+  const s=cur(),v=num('pc');
+  if(!$('sealok').checked){toast('Centang verifikasi segel dulu');return}if(v<=0){toast('Isi hasil hitung kas fisik');return}
+  const pos=posCash(s.id),aN=s.close.net,pN=v-s.float,d={aP:aN-pos,pP:pN-pos,aPu:aN-pN},mx=Math.max(...Object.values(d).map(Math.abs));
+  const status=mx===0?'MATCH':mx<=5000?'WITHIN_TOLERANCE':'UNMATCHED',note=val('tn');
+  if(status==='WITHIN_TOLERANCE'&&!note){toast('Selisih dalam toleransi: isi keterangan');return}
+  s.settle={aN,pN,pos,diffs:d,status,sealOk:true,note,ts:Date.now()};s.status='SETTLED';upsert('shifts',s);
+  log('SETTLEMENT',`${s.id}: ${status}; AGS ${rp(aN)}, Pusat ${rp(pN)}, POS ${rp(pos)}`);render();
+}
+function saveInv(){const s=cur();if(!val('inv')){toast('Isi kronologi');return}s.invPusat=val('inv');upsert('shifts',s);log('INVESTIGASI_PUSAT',`${s.id}: ${s.invPusat}`);render()}
+
+/* ===== MODUL 6: Non-tunai ===== */
+function nontunai(){
+  const s=cur();if(!s||s.status==='MENUNGGU_KONFIRMASI_MODAL'||s.status==='SHIFT_AKTIF')return none('Rekonsiliasi tersedia setelah shift ditutup.');
+  const b=byCh(s.id),nt=s.nontunai;
+  return `<div class="card"><h2 class="font-bold mb-2">Rekonsiliasi QRIS &amp; OFD — ${esc(s.id)}</h2>${['qris','grab','shopee'].map(k=>{const r=nt?nt[k]:null;return `<div class="p-3 rounded-lg bg-stone-50 mb-2"><div class="flex justify-between"><b>${CH.find(c=>c[0]===k)[1]}</b><span class="num">${rp(b[k])}</span></div>
+  <div class="grid grid-cols-2 gap-2 mt-2"><div><label class="text-xs">Potongan (%)</label><input id="rt_${k}" class="inp num" value="${r?r.rate:RATES[k]}" ${s.locked?'disabled':''}></div><div><label class="text-xs">Status dana</label><select id="st_${k}" class="inp"><option value="CAIR" ${r&&r.st==='CAIR'?'selected':''}>Sudah Cair ke Rekening</option><option value="PENDING" ${!r||r.st==='PENDING'?'selected':''}>Piutang Pencairan (Pending)</option></select></div></div></div>`}).join('')}
+  <button class="btn w-full" onclick="saveNT()">Simpan Rekonsiliasi</button>${nt?`<div class="tw mt-3"><table class="num"><tr><th>Saluran</th><th>Bruto</th><th>Potongan</th><th>Neto</th></tr>${['qris','grab','shopee'].map(k=>`<tr><td>${k}</td><td>${rp(nt[k].gross)}</td><td>${rp(nt[k].fee)}</td><td>${rp(nt[k].net)}</td></tr>`).join('')}</table></div>`:''}</div>`;
+}
+function saveNT(){
+  const s=cur(),b=byCh(s.id),o={};
+  for(const k of ['qris','grab','shopee']){const rate=parseFloat(val('rt_'+k).replace(',','.'));if(isNaN(rate)||rate<0||rate>100){toast('Persentase tidak valid');return}
+   const fee=Math.round(b[k]*rate/100);o[k]={gross:b[k],rate,fee,net:b[k]-fee,st:val('st_'+k)}}
+  s.nontunai=o;upsert('shifts',s);log('REKON_NONTUNAI',`${s.id}: ${['qris','grab','shopee'].map(k=>k+' '+rp(o[k].net)+' '+o[k].st).join('; ')}`);render();
 }
 
-function seedDemoData() {
-  // No initial shifts — start fresh for demo
-  addAuditLog('SYSTEM', 'Sistema', 'INIT', 'Aplikasi AGS Control diinisialisasi dalam Mode Demo Lokal');
-  saveLocalState();
+/* ===== MODUL 7: Manajemen ===== */
+function auth(){
+  const p=S.voids.filter(v=>v.status==='PENDING').sort((a,b)=>a.ts-b.ts),h=S.voids.filter(v=>v.status!=='PENDING').sort((a,b)=>b.ts-a.ts).slice(0,10);
+  return `<div class="card"><h2 class="font-bold mb-2">Menunggu otorisasi (${p.length})</h2>${p.map(v=>`<div class="p-3 rounded-lg bg-amber-50 mb-2"><div class="flex justify-between"><b>${v.type} · <span class="num">${rp(v.amount)}</span></b><span class="text-xs num">${v.trxId}</span></div><div class="text-sm">Alasan: ${esc(v.reason)} · ${wib(v.ts)}</div><div class="flex gap-2 mt-2"><button class="btn grn flex-1" onclick="decide('${v.id}',true)">Approve</button><button class="btn red flex-1" onclick="decide('${v.id}',false)">Reject</button></div></div>`).join('')||'<p class="text-stone-500">Tidak ada pengajuan.</p>'}</div>
+  <div class="card"><h3 class="font-bold mb-2">Keputusan terakhir</h3><div class="tw"><table><tr><th>Jenis</th><th>Nominal</th><th>Status</th></tr>${h.map(v=>`<tr><td>${v.type}</td><td class="num">${rp(v.amount)}</td><td>${v.status==='APPROVED'?'<span class="badge b-g">APPROVED</span>':'<span class="badge b-r">REJECTED</span>'}</td></tr>`).join('')||'<tr><td colspan=3>—</td></tr>'}</table></div></div>`;
+}
+function decide(id,ok){
+  const v=S.voids.find(x=>x.id===id),t=S.transactions.find(x=>x.id===v.trxId);
+  v.status=ok?'APPROVED':'REJECTED';v.decidedAt=Date.now();upsert('voids',v);delete t.pendingVoid;
+  if(ok){if(v.type==='Void')t.status='VOIDED';else{t.total-=v.amount;t.status='DISKON'}}
+  upsert('transactions',t);log(ok?'APPROVE_'+v.type.toUpperCase():'REJECT_'+v.type.toUpperCase(),`${v.id} untuk ${t.id}, ${rp(v.amount)}`);render();
+}
+function stokDiff(s){const u=usage(s.id),r=S.stock.find(x=>x.shiftId===s.id);return STOK.map(k=>({k:k[1],un:k[2],teo:s.stockAwal[k[0]]-u[k[0]],fis:r?r.fisik[k[0]]:null})).map(x=>({...x,d:x.fis==null?null:x.fis-x.teo}))}
+function lkh(){
+  const s=cur();if(!s||s.status!=='SETTLED')return none('Belum ada shift yang siap divalidasi. Shift terbaru harus selesai settlement.')+lockedList();
+  const r=s.settle,b=byCh(s.id),nt=s.nontunai,pv=S.voids.some(v=>v.shiftId===s.id&&v.status==='PENDING');
+  return `<div class="card"><div class="flex justify-between mb-2"><b>${esc(s.id)}</b>${badge(r.status)}</div>
+  <h3 class="font-bold">Triangulasi 3 arah</h3><div class="tw"><table class="num"><tr><td>Kasir AGS</td><td>${rp(r.aN)}</td></tr><tr><td>Kasir Pusat</td><td>${rp(r.pN)}</td></tr><tr><td>POS tunai</td><td>${rp(r.pos)}</td></tr></table></div>
+  <h3 class="font-bold mt-3">Non-tunai</h3>${nt?`<div class="tw"><table class="num">${['qris','grab','shopee'].map(k=>`<tr><td>${k}</td><td>${rp(nt[k].gross)}</td><td>neto ${rp(nt[k].net)}</td><td>${nt[k].st==='CAIR'?'Cair':'Piutang'}</td></tr>`).join('')}</table></div>`:'<p class="font-semibold" style="color:#B91C1C">Rekonsiliasi non-tunai belum diisi Kasir Pusat.</p>'}
+  <h3 class="font-bold mt-3">Selisih stok</h3><div class="tw"><table class="num"><tr><th>Bahan</th><th>Teoretis</th><th>Fisik</th><th>Selisih</th></tr>${stokDiff(s).map(x=>`<tr><td>${x.k}</td><td>${x.teo}</td><td>${x.fis==null?'—':x.fis}</td><td style="color:${x.d?'#B91C1C':'#047857'}">${x.d==null?'—':x.d}</td></tr>`).join('')}</table></div>
+  ${r.status==='UNMATCHED'?`<div class="mt-3"><b style="color:#B91C1C">Catatan Pusat:</b> ${esc(s.invPusat||'(belum ada)')}<label class="text-sm font-semibold block mt-2">Catatan hasil investigasi Manajemen (wajib)</label><textarea id="mi" class="inp"></textarea></div>`:''}
+  ${pv?'<p class="mt-3 font-semibold" style="color:#B91C1C">Masih ada pengajuan void/diskon yang belum diputuskan.</p>':''}
+  <button class="btn grn w-full mt-3" onclick="lockLKH()">Approve &amp; Kunci LKH</button></div>${lockedList()}`;
+}
+function lockLKH(){
+  const s=cur(),r=s.settle;
+  if(S.voids.some(v=>v.shiftId===s.id&&v.status==='PENDING')){toast('Putuskan dulu pengajuan void/diskon');return}
+  if(!s.nontunai){toast('Non-tunai belum direkonsiliasi');return}
+  if(r.status==='UNMATCHED'){if(!val('mi')){toast('Catatan investigasi wajib diisi');return}s.invMgmt=val('mi')}
+  if(!confirm('Kunci LKH secara permanen? Tidak bisa diedit siapa pun.'))return;
+  s.locked=true;s.status='LKH_TERKUNCI';s.lockedAt=Date.now();upsert('shifts',s);log('KUNCI_LKH',`${s.id} disetujui & dikunci`);showLKH(s.id);
+}
+function lockedList(){const l=S.shifts.filter(s=>s.locked).sort((a,b)=>b.lockedAt-a.lockedAt);return l.length?`<div class="card"><h3 class="font-bold mb-2">LKH terkunci</h3>${l.map(s=>`<div class="flex justify-between items-center py-1"><span class="num">${s.id}</span><button class="chip" onclick="showLKH('${s.id}')">Lihat / Cetak</button></div>`).join('')}</div>`:''}
+function showLKH(id){
+  const s=S.shifts.find(x=>x.id===id),b=byCh(id),r=s.settle,nt=s.nontunai,tot=b.tunai+b.qris+b.grab+b.shopee;
+  openM(`<div id="lkh"><h2 class="text-xl font-extrabold">Laporan Keuangan Harian — Ayam Geprek Sarjana</h2><p class="text-sm">Shift ${s.id} · Dikunci ${wib(s.lockedAt)}</p>
+  <table class="num mt-2"><tr><td>Total omzet</td><td><b>${rp(tot)}</b></td></tr><tr><td>Tunai</td><td>${rp(b.tunai)}</td></tr><tr><td>QRIS</td><td>${rp(b.qris)}</td></tr><tr><td>GrabFood</td><td>${rp(b.grab)}</td></tr><tr><td>ShopeeFood</td><td>${rp(b.shopee)}</td></tr><tr><td>Modal awal</td><td>${rp(s.float)}</td></tr></table>
+  <h3 class="font-bold mt-3">Triangulasi kas ${badge(r.status)}</h3><table class="num"><tr><td>Kasir AGS</td><td>${rp(r.aN)}</td></tr><tr><td>Kasir Pusat</td><td>${rp(r.pN)}</td></tr><tr><td>POS</td><td>${rp(r.pos)}</td></tr></table>
+  <h3 class="font-bold mt-3">Non-tunai (neto)</h3><table class="num">${['qris','grab','shopee'].map(k=>`<tr><td>${k} (${nt[k].rate}%)</td><td>${rp(nt[k].net)}</td><td>${nt[k].st==='CAIR'?'Cair':'Piutang'}</td></tr>`).join('')}</table>
+  <h3 class="font-bold mt-3">Selisih stok</h3><table class="num">${stokDiff(s).map(x=>`<tr><td>${x.k}</td><td>${x.d==null?'—':x.d}</td></tr>`).join('')}</table>
+  ${s.invMgmt?`<p class="mt-3"><b>Investigasi:</b> ${esc(s.invMgmt)}</p>`:''}<p class="mt-4 text-sm">Disetujui: Manajemen Bidang Usaha / PJ AGS</p></div>
+  <div class="flex gap-2 mt-4 noprint"><button class="btn" onclick="window.print()">Cetak</button><button class="btn ghost" onclick="closeM()">Tutup</button></div>`);
+}
+function dash(){
+  const all=S.transactions.filter(t=>t.status!=='VOIDED'),tun=all.filter(t=>t.channel==='tunai').reduce((a,t)=>a+t.total,0),om=all.reduce((a,t)=>a+t.total,0);
+  const sel=S.shifts.filter(s=>s.settle).reduce((a,s)=>a+(s.settle.pN-s.settle.pos),0),vd=S.voids.filter(v=>v.status==='APPROVED'&&v.type==='Void').length;
+  const piu=S.shifts.filter(s=>s.nontunai).reduce((a,s)=>a+['qris','grab','shopee'].reduce((x,k)=>x+(s.nontunai[k].st==='PENDING'&&k!=='qris'?s.nontunai[k].net:0),0),0);
+  const kp=(l,v,c)=>`<div class="card"><div class="text-xs text-stone-500">${l}</div><div class="num text-xl font-bold" style="color:${c||'#292524'}">${v}</div></div>`;
+  return `<div class="grid grid-cols-2 gap-3">${kp('Total omzet',rp(om),'#C2410C')}${kp('Tunai vs non-tunai',om?Math.round(tun/om*100)+'% / '+Math.round((om-tun)/om*100)+'%':'—')}${kp('Akumulasi selisih kas (Pusat − POS)',rp(sel),sel?'#B91C1C':'#047857')}${kp('Jumlah void disetujui',vd)}${kp('Piutang pencairan OFD',rp(piu),'#92400E')}</div>
+  <div class="card"><h3 class="font-bold mb-2">Selisih stok per shift</h3><div class="tw"><table class="num"><tr><th>Shift</th>${STOK.map(k=>`<th>${k[1]}</th>`).join('')}</tr>${S.shifts.map(s=>`<tr><td>${s.id}</td>${stokDiff(s).map(x=>`<td style="color:${x.d?'#B91C1C':'inherit'}">${x.d==null?'—':x.d}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=4>—</td></tr>'}</table></div></div>`;
+}
+function audit(){
+  const l=[...S.audit].sort((a,b)=>b.ts-a.ts).slice(0,300);
+  return `<div class="card"><h2 class="font-bold mb-2">Log audit (hanya-baca)</h2><div class="tw"><table><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Detail</th></tr>${l.map(x=>`<tr><td class="num">${wib(x.ts)}</td><td>${esc(x.actor)}</td><td class="font-semibold">${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join('')||'<tr><td colspan=4>Kosong.</td></tr>'}</table></div></div>`;
 }
 
-function addAuditLog(role, actor, action, detail) {
-  if (!APP.state.auditLogs) APP.state.auditLogs = [];
-  APP.state.auditLogs.unshift({
-    log_id: uid('LOG'),
-    timestamp: new Date().toISOString(),
-    shift_id: getActiveShift()?.shift_id || '',
-    actor_role: role,
-    actor_name: actor,
-    action,
-    detail
-  });
-  // Keep last 200
-  APP.state.auditLogs = APP.state.auditLogs.slice(0, 200);
-}
-
-function getActiveShift() {
-  if (!APP.state.shifts) return null;
-  return APP.state.shifts.find(s => ['FLOAT_PENDING','ACTIVE','AWAITING_PUSAT','UNMATCHED_ALERT','AWAITING_MANAGEMENT'].includes(s.status)) || null;
-}
-
-function getLatestShift() {
-  if (!APP.state.shifts || !APP.state.shifts.length) return null;
-  return APP.state.shifts.slice().sort((a,b) => new Date(b.created_at) - new Date(a.created_at))[0];
-}
-
-function getShiftTransactions(shiftId) {
-  return (APP.state.transactions || []).filter(t => t.shift_id === shiftId && t.status !== 'VOIDED');
-}
-
-function getShiftCashTotal(shiftId) {
-  return getShiftTransactions(shiftId)
-    .filter(t => t.payment_method === 'TUNAI')
-    .reduce((s, t) => s + Number(t.total_amount || 0), 0);
-}
-
-function getShiftTotalByMethod(shiftId, method) {
-  return (APP.state.transactions || [])
-    .filter(t => t.shift_id === shiftId && t.status === 'COMPLETED' && (method === 'CHANNEL' ? t.payment_channel === method : t.payment_method === method))
-    .reduce((s, t) => s + Number(t.total_amount || 0), 0);
-}
-
-// ============================================================
-// API LAYER
-// ============================================================
-async function fetchFromApi() {
-  if (!APP.apiUrl) return;
-  try {
-    updateSyncUI('syncing');
-    const res = await fetch(APP.apiUrl);
-    const json = await res.json();
-    if (json.success) {
-      APP.state = json.data;
-      APP.lastSync = new Date();
-      updateSyncUI('connected');
-      renderPage();
-      updateNotifBadge();
-    }
-  } catch(e) {
-    updateSyncUI('error');
-  }
-}
-
-async function postToApi(action, data) {
-  if (!APP.apiUrl) {
-    // Local demo mode
-    handleLocalAction(action, data);
-    return { success: true, local: true };
-  }
-  try {
-    const res = await fetch(APP.apiUrl, {
-      method: 'POST',
-      body: JSON.stringify({ action, data }),
-      headers: { 'Content-Type': 'application/json' }
-    });
-    const json = await res.json();
-    if (json.success) {
-      await fetchFromApi();
-    }
-    return json;
-  } catch(e) {
-    toast('Gagal terhubung ke server. Cek koneksi.', 'error');
-    return { success: false, error: e.toString() };
-  }
-}
-
-function handleLocalAction(action, data) {
-  const now = () => new Date().toISOString();
-  const role = APP.role;
-  const roleName = ROLE_LABELS[role];
-
-  switch(action) {
-    case 'CREATE_SHIFT': {
-      const shift = {
-        shift_id: uid('SHIFT'),
-        date: data.date || now().substr(0,10),
-        status: 'FLOAT_PENDING',
-        float_amount: data.float_amount || 200000,
-        float_confirmed_at: '', float_confirmed_by: '',
-        kasir_ags_name: data.kasir_ags_name || '',
-        kasir_pusat_name: roleName,
-        blind_cash_kasir: '', seal_number: '', kasir_notes: '',
-        blind_cash_pusat: '', seal_verified: false, pos_cash_total: '',
-        triangulation_result: '', triangulation_diff: '', tolerance_note: '',
-        qris_total: 0, grabfood_total: 0, shopeefood_total: 0,
-        qris_commission: 0, ofd_commission: 0,
-        qris_status: 'PENDING', ofd_status: 'PENDING',
-        investigation_note: '', approved_by: '', approved_at: '',
-        lkh_locked: false,
-        created_at: now(), updated_at: now()
-      };
-      APP.state.shifts.unshift(shift);
-      addAuditLog(role, roleName, 'CREATE_SHIFT', 'Shift dibuat. Modal awal: ' + formatRp(data.float_amount || 200000));
-      break;
-    }
-    case 'CONFIRM_FLOAT': {
-      const shift = APP.state.shifts.find(s => s.shift_id === data.shift_id);
-      if (shift) {
-        shift.status = 'ACTIVE';
-        shift.float_confirmed_at = now();
-        shift.float_confirmed_by = roleName;
-        shift.kasir_ags_name = roleName;
-        shift.updated_at = now();
-      }
-      addAuditLog(role, roleName, 'CONFIRM_FLOAT', 'Modal awal dikonfirmasi & ditandatangani');
-      break;
-    }
-    case 'ADD_TRANSACTION': {
-      const tx = {
-        tx_id: uid('TX'),
-        shift_id: data.shift_id,
-        timestamp: now(),
-        items_json: JSON.stringify(data.items || []),
-        total_amount: data.total_amount,
-        payment_channel: data.payment_channel || 'KASIR',
-        payment_method: data.payment_method,
-        receipt_printed: data.receipt_printed || true,
-        no_receipt_claim: data.no_receipt_claim || false,
-        status: 'COMPLETED',
-        void_request_id: '',
-        created_by: roleName
-      };
-      APP.state.transactions.unshift(tx);
-      addAuditLog(role, roleName, 'ADD_TRANSACTION',
-        'Transaksi: ' + formatRp(data.total_amount) + ' via ' + data.payment_method +
-        (data.no_receipt_claim ? ' [TANPA STRUK — Insiden dicatat]' : ''));
-      break;
-    }
-    case 'VOID_TRANSACTION': {
-      const tx = APP.state.transactions.find(t => t.tx_id === data.tx_id);
-      if (tx) tx.status = 'VOID_PENDING';
-      const vr = {
-        void_id: uid('VOID'),
-        shift_id: data.shift_id,
-        tx_id: data.tx_id,
-        type: data.type || 'VOID',
-        reason: data.reason,
-        discount_amount: data.discount_amount || 0,
-        requested_by: roleName,
-        requested_at: now(),
-        status: 'PENDING',
-        reviewed_by: '', reviewed_at: '', review_note: ''
-      };
-      if (tx) tx.void_request_id = vr.void_id;
-      APP.state.voidRequests.unshift(vr);
-      addAuditLog(role, roleName, 'REQUEST_VOID', 'Pengajuan Void untuk TX: ' + data.tx_id + '. Alasan: ' + data.reason);
-      break;
-    }
-    case 'REVIEW_VOID': {
-      const vr = APP.state.voidRequests.find(v => v.void_id === data.void_id);
-      if (vr) {
-        vr.status = data.approved ? 'APPROVED' : 'REJECTED';
-        vr.reviewed_by = roleName;
-        vr.reviewed_at = now();
-        vr.review_note = data.review_note || '';
-        const tx = APP.state.transactions.find(t => t.tx_id === vr.tx_id);
-        if (tx) tx.status = data.approved ? 'VOIDED' : 'COMPLETED';
-      }
-      addAuditLog(role, roleName, 'REVIEW_VOID',
-        (data.approved ? 'APPROVED' : 'REJECTED') + ' Void: ' + data.void_id);
-      break;
-    }
-    case 'CLOSE_SHIFT_KASIR': {
-      const shift = APP.state.shifts.find(s => s.shift_id === data.shift_id);
-      if (shift) {
-        shift.status = 'AWAITING_PUSAT';
-        shift.blind_cash_kasir = data.blind_cash_kasir;
-        shift.seal_number = data.seal_number;
-        shift.kasir_notes = data.kasir_notes || '';
-        shift.updated_at = now();
-      }
-      addAuditLog(role, roleName, 'CLOSE_SHIFT_KASIR',
-        'Kasir tutup shift. Segel: ' + data.seal_number + '. Setoran (blind): ' + formatRp(data.blind_cash_kasir));
-      break;
-    }
-    case 'SETTLEMENT_EXECUTE': {
-      const shift = APP.state.shifts.find(s => s.shift_id === data.shift_id);
-      if (!shift) break;
-      const txList = (APP.state.transactions || []).filter(t => t.shift_id === data.shift_id && t.status === 'COMPLETED');
-      let posCash = 0, qrisTot = 0, grabTot = 0, shopTot = 0;
-      txList.forEach(t => {
-        const amt = Number(t.total_amount || 0);
-        if (t.payment_method === 'TUNAI') posCash += amt;
-        else if (t.payment_method === 'QRIS') qrisTot += amt;
-        else if (t.payment_channel === 'GRABFOOD') grabTot += amt;
-        else if (t.payment_channel === 'SHOPEEFOOD') shopTot += amt;
-      });
-      const kasirAgs = Number(shift.blind_cash_kasir) || 0;
-      const kasirPusat = Number(data.blind_cash_pusat) || 0;
-      const diffs = [
-        Math.abs(kasirAgs - posCash),
-        Math.abs(kasirPusat - posCash),
-        Math.abs(kasirAgs - kasirPusat)
-      ];
-      const maxDiff = Math.max(...diffs);
-      let triResult = 'MATCH';
-      if (maxDiff > 0 && maxDiff <= 5000) triResult = 'WITHIN_TOLERANCE';
-      else if (maxDiff > 5000) triResult = 'UNMATCHED_ALERT';
-      shift.blind_cash_pusat = kasirPusat;
-      shift.seal_verified = data.seal_verified || false;
-      shift.pos_cash_total = posCash;
-      shift.triangulation_result = triResult;
-      shift.triangulation_diff = maxDiff;
-      shift.tolerance_note = data.tolerance_note || '';
-      shift.qris_total = qrisTot;
-      shift.grabfood_total = grabTot;
-      shift.shopeefood_total = shopTot;
-      shift.qris_commission = data.qris_commission || 0;
-      shift.ofd_commission = data.ofd_commission || 0;
-      shift.qris_status = data.qris_status || 'PENDING';
-      shift.ofd_status = data.ofd_status || 'PENDING';
-      shift.kasir_pusat_name = roleName;
-      shift.status = triResult === 'UNMATCHED_ALERT' ? 'UNMATCHED_ALERT' : 'AWAITING_MANAGEMENT';
-      shift.updated_at = now();
-      addAuditLog(role, roleName, 'SETTLEMENT_EXECUTE',
-        'Settlement dieksekusi. Triangulasi: ' + triResult + '. Selisih: ' + formatRp(maxDiff));
-      break;
-    }
-    case 'UPDATE_NONCASH_RECON': {
-      const shift = APP.state.shifts.find(s => s.shift_id === data.shift_id);
-      if (shift) {
-        shift.qris_commission = data.qris_commission || 0;
-        shift.ofd_commission = data.ofd_commission || 0;
-        shift.qris_status = data.qris_status;
-        shift.ofd_status = data.ofd_status;
-        shift.updated_at = now();
-      }
-      addAuditLog(role, roleName, 'UPDATE_NONCASH', 'Rekonsiliasi non-tunai diperbarui');
-      break;
-    }
-    case 'SUBMIT_STOCK_OPNAME': {
-      const op = {
-        opname_id: uid('OPN'),
-        shift_id: data.shift_id,
-        timestamp: now(),
-        items_json: JSON.stringify(data.items || []),
-        submitted_by: roleName,
-        notes: data.notes || ''
-      };
-      if (!APP.state.stockOpname) APP.state.stockOpname = [];
-      APP.state.stockOpname.unshift(op);
-      addAuditLog(role, roleName, 'SUBMIT_STOCK_OPNAME', 'Stock opname disubmit');
-      break;
-    }
-    case 'APPROVE_LKH': {
-      const shift = APP.state.shifts.find(s => s.shift_id === data.shift_id);
-      if (shift) {
-        shift.status = 'LOCKED';
-        shift.approved_by = roleName;
-        shift.approved_at = now();
-        shift.investigation_note = data.investigation_note || '';
-        shift.lkh_locked = true;
-        shift.updated_at = now();
-      }
-      addAuditLog(role, roleName, 'APPROVE_LKH', 'LKH dikunci & disetujui Manajemen');
-      break;
-    }
-  }
-  saveLocalState();
-  renderPage();
-  updateNotifBadge();
-}
-
-// ============================================================
-// POLLING
-// ============================================================
-function startPolling() {
-  if (!APP.apiUrl) return;
-  APP.pollingTimer = setInterval(fetchFromApi, 8000);
-}
-
-function stopPolling() {
-  if (APP.pollingTimer) { clearInterval(APP.pollingTimer); APP.pollingTimer = null; }
-}
-
-function updateSyncUI(status) {
-  const dot = document.getElementById('sync-dot');
-  const label = document.getElementById('sync-label');
-  const dotSb = document.getElementById('sync-dot-sidebar');
-  const labelSb = document.getElementById('sync-label-sidebar');
-  const configs = {
-    demo:      { color: '#D97706', text: 'Demo Lokal' },
-    syncing:   { color: '#3B82F6', text: 'Sinkronisasi...' },
-    connected: { color: '#059669', text: 'Terhubung API' },
-    error:     { color: '#DC2626', text: 'Gagal Sync' }
-  };
-  const cfg = configs[status] || configs.demo;
-  if (dot) { dot.style.background = cfg.color; }
-  if (label) { label.textContent = cfg.text; }
-  if (dotSb) { dotSb.style.background = cfg.color; }
-  if (labelSb) { labelSb.style.color = cfg.color; labelSb.textContent = cfg.text; }
-}
-
-function updateNotifBadge() {
-  const pendingVoids = (APP.state.voidRequests || []).filter(v => v.status === 'PENDING').length;
-  const badge = document.getElementById('notif-badge');
-  const bnDot = document.getElementById('notif-bn-dot');
-  const sbDot = document.getElementById('notif-sb-dot');
-  [badge, bnDot, sbDot].forEach(el => {
-    if (!el) return;
-    if (pendingVoids > 0) {
-      el.classList.remove('hidden');
-      el.textContent = pendingVoids;
-    } else {
-      el.classList.add('hidden');
-    }
-  });
-}
-
-// ============================================================
-// SETTINGS
-// ============================================================
-function openSettings() {
-  document.getElementById('api-url-input').value = APP.apiUrl || '';
-  showModal('modal-settings');
-}
-
-function saveApiUrl() {
-  const url = document.getElementById('api-url-input').value.trim();
-  APP.apiUrl = url;
-  localStorage.setItem('ags_api_url', url);
-  closeModal('modal-settings');
-  if (url) {
-    toast('URL API disimpan. Mencoba menghubungkan...', 'success');
-    stopPolling();
-    fetchFromApi();
-    if (APP.role) startPolling();
-  } else {
-    updateSyncUI('demo');
-    toast('Mode Demo Lokal aktif', 'default');
-  }
-}
-
-function clearApiUrl() {
-  APP.apiUrl = '';
-  localStorage.removeItem('ags_api_url');
-  document.getElementById('api-url-input').value = '';
-  closeModal('modal-settings');
-  stopPolling();
-  updateSyncUI('demo');
-  toast('URL API dihapus. Mode Demo Lokal aktif.', 'default');
-}
-
-function resetDemo() {
-  showConfirm({
-    title: 'Reset Data Demo?',
-    desc: 'Semua data demo akan dihapus dan dikembalikan ke kondisi awal. Tindakan ini tidak bisa dibatalkan.',
-    okLabel: 'Reset Sekarang',
-    okClass: 'btn-red',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg>',
-    iconBg: 'var(--red-light)',
-    onOk: () => {
-      localStorage.removeItem('ags_state');
-      APP.state = DEFAULT_STATE();
-      seedDemoData();
-      toast('Data demo berhasil direset', 'success');
-      if (APP.role) renderPage();
-    }
-  });
-}
-
-// ============================================================
-// PAGE ROUTER
-// ============================================================
-function renderPage() {
-  updateNotifBadge();
-  updateSidebarShiftStatus();
-  const content = document.getElementById('page-content');
-  switch(APP.currentPage) {
-    case 'home':        content.innerHTML = renderHome(); break;
-    case 'pos':         content.innerHTML = renderPOS(); initPOS(); break;
-    case 'stock':       content.innerHTML = renderStock(); break;
-    case 'shift':       content.innerHTML = renderShiftManagement(); break;
-    case 'settlement':  content.innerHTML = renderSettlement(); break;
-    case 'noncash':     content.innerHTML = renderNonCash(); break;
-    case 'notifications': content.innerHTML = renderNotifications(); break;
-    case 'dashboard':   content.innerHTML = renderDashboard(); break;
-    case 'audit':       content.innerHTML = renderAuditLog(); break;
-    default:            content.innerHTML = renderHome();
-  }
-}
-
-function updateSidebarShiftStatus() {
-  const sb = document.getElementById('sidebar-shift-status');
-  if (!sb) return;
-  const shift = getActiveShift();
-  if (shift) {
-    const labels = {
-      FLOAT_PENDING: '⏳ Menunggu konfirmasi modal',
-      ACTIVE: '✅ Shift aktif',
-      AWAITING_PUSAT: '📦 Menunggu Settlement',
-      UNMATCHED_ALERT: '🚨 Selisih Kas — Investigasi',
-      AWAITING_MANAGEMENT: '👁️ Menunggu Manajemen',
-    };
-    sb.textContent = labels[shift.status] || shift.status;
-  } else {
-    sb.textContent = 'Tidak ada shift aktif';
-  }
-}
-
-// ============================================================
-// PAGE: HOME
-// ============================================================
-function renderHome() {
-  const shift = getActiveShift() || getLatestShift();
-  const role = APP.role;
-  const totalShifts = (APP.state.shifts || []).length;
-  const totalTx = (APP.state.transactions || []).length;
-  const pendingVoids = (APP.state.voidRequests || []).filter(v => v.status === 'PENDING').length;
-
-  let quickActions = '';
-  if (role === 'kasir_ags') {
-    if (!shift || shift.status === 'LOCKED') {
-      quickActions = `
-        <div class="card" style="border-color:var(--orange); border-width:2px">
-          <div class="text-sm font-semibold mb-1">Belum ada shift aktif</div>
-          <p class="text-xs mb-4" style="color:var(--espresso-light)">Kasir Pusat perlu membuat shift terlebih dahulu dan menyerahkan modal awal.</p>
-          <div class="p-3 rounded-xl text-xs" style="background:var(--amber-light); color:var(--amber)">
-            ⚠️ Hubungi Kasir Pusat untuk memulai shift hari ini.
-          </div>
-        </div>`;
-    } else if (shift.status === 'FLOAT_PENDING') {
-      quickActions = `
-        <div class="card" style="border-color:var(--amber); border-width:2px">
-          <div class="flex items-center gap-2 mb-3">
-            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--amber-light)">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </div>
-            <div class="font-semibold text-sm">Modal Awal Menunggu Konfirmasi</div>
-          </div>
-          <div class="font-mono-num text-2xl font-bold mb-1">${formatRp(shift.float_amount)}</div>
-          <div class="text-xs mb-4" style="color:var(--espresso-light)">Modal awal dari Kasir Pusat — hitung fisik dahulu sebelum konfirmasi</div>
-          <button onclick="confirmFloat('${shift.shift_id}')" class="btn-green">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Konfirmasi & Tanda Tangan Terima Modal
-          </button>
-        </div>`;
-    } else if (shift.status === 'ACTIVE') {
-      const txCount = getShiftTransactions(shift.shift_id).length;
-      quickActions = `
-        <div class="card" style="border-left:4px solid var(--green)">
-          <div class="flex items-center justify-between mb-3">
-            <div class="font-semibold text-sm">Shift Aktif</div>
-            <span class="badge-active">AKTIF</span>
-          </div>
-          <div class="grid grid-cols-2 gap-3 mb-4">
-            <div class="p-3 rounded-xl" style="background:var(--ivory)">
-              <div class="rp-label">Modal Awal</div>
-              <div class="font-mono-num font-bold text-lg mt-1">${formatRp(shift.float_amount)}</div>
-            </div>
-            <div class="p-3 rounded-xl" style="background:var(--ivory)">
-              <div class="rp-label">Transaksi</div>
-              <div class="font-mono-num font-bold text-lg mt-1">${txCount} transaksi</div>
-            </div>
-          </div>
-          ${pendingVoids > 0 ? `<div class="p-3 rounded-xl mb-3 text-sm" style="background:var(--amber-light); color:var(--amber)">⏳ ${pendingVoids} pengajuan Void menunggu otorisasi Manajemen</div>` : ''}
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="navigateTo('pos')" class="btn-primary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
-              Buka Kasir
-            </button>
-            <button onclick="navigateTo('shift')" class="btn-secondary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-              Tutup Shift
-            </button>
-          </div>
-        </div>`;
-    } else {
-      quickActions = `
-        <div class="card">
-          <div class="text-sm font-semibold mb-2">Status: ${shift.status}</div>
-          <p class="text-xs" style="color:var(--espresso-light)">Menunggu proses settlement dari Kasir Pusat.</p>
-        </div>`;
-    }
-  } else if (role === 'kasir_pusat') {
-    quickActions = `
-      <div class="card">
-        <div class="font-semibold text-sm mb-3">Aksi Kasir Pusat</div>
-        <div class="flex flex-col gap-2">
-          <button onclick="showCreateShift()" class="btn-primary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Buat Shift Baru & Serahkan Modal
-          </button>
-          <button onclick="navigateTo('settlement')" class="btn-secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            Eksekusi Settlement
-          </button>
-        </div>
-      </div>`;
-  } else if (role === 'manajemen') {
-    const alertShifts = (APP.state.shifts || []).filter(s => s.status === 'UNMATCHED_ALERT' || s.status === 'AWAITING_MANAGEMENT').length;
-    quickActions = `
-      <div class="flex flex-col gap-3">
-        ${pendingVoids > 0 ? `
-        <div class="card" style="border-color:var(--amber); border-width:2px">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--amber-light)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </div>
-            <div>
-              <div class="font-semibold text-sm">${pendingVoids} Pengajuan Void Menunggu</div>
-              <div class="text-xs" style="color:var(--espresso-light)">Butuh otorisasi Anda segera</div>
-            </div>
-            <button onclick="navigateTo('notifications')" class="btn-primary ml-auto" style="width:auto; min-height:36px; padding:0 14px; font-size:13px">Review</button>
-          </div>
-        </div>` : ''}
-        ${alertShifts > 0 ? `
-        <div class="card" style="border-color:var(--red); border-width:2px">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--red-light)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            </div>
-            <div>
-              <div class="font-semibold text-sm" style="color:var(--red)">${alertShifts} Shift Butuh Perhatian</div>
-              <div class="text-xs" style="color:var(--espresso-light)">Ada alert triangulasi / menunggu approval LKH</div>
-            </div>
-            <button onclick="navigateTo('dashboard')" class="btn-red ml-auto" style="width:auto; min-height:36px; padding:0 14px; font-size:13px">Tindak</button>
-          </div>
-        </div>` : ''}
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="navigateTo('dashboard')" class="btn-primary">Dashboard</button>
-          <button onclick="navigateTo('notifications')" class="btn-secondary">Otorisasi</button>
-        </div>
-      </div>`;
-  }
-
-  return `
-    <div class="mb-6">
-      <div class="text-xs font-semibold mb-1" style="color:var(--espresso-light)">${formatDate(new Date().toISOString())}</div>
-      <h2 class="text-xl font-bold" style="color:var(--espresso)">Selamat datang 👋</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">${ROLE_LABELS[role]} — Ayam Geprek Sarjana</p>
-    </div>
-
-    <!-- KPI Cards -->
-    <div class="grid grid-cols-3 gap-3 mb-6">
-      <div class="card text-center" style="padding:14px">
-        <div class="font-mono-num text-2xl font-bold" style="color:var(--orange)">${totalShifts}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">Total Shift</div>
-      </div>
-      <div class="card text-center" style="padding:14px">
-        <div class="font-mono-num text-2xl font-bold" style="color:var(--espresso)">${totalTx}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">Transaksi</div>
-      </div>
-      <div class="card text-center" style="padding:14px">
-        <div class="font-mono-num text-2xl font-bold" style="color:${pendingVoids > 0 ? 'var(--amber)' : 'var(--green)'}">${pendingVoids}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">Void Pending</div>
-      </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="mb-2 text-xs font-semibold" style="color:var(--espresso-light)">AKSI CEPAT</div>
-    ${quickActions}
-  `;
-}
-
-// ============================================================
-// PAGE: POS (KASIR AGS ONLY)
-// ============================================================
-function renderPOS() {
-  const shift = getActiveShift();
-  if (!shift || shift.status !== 'ACTIVE') {
-    return `<div class="card text-center py-10">
-      <div class="text-4xl mb-4">🔒</div>
-      <div class="font-semibold mb-2">Kasir tidak aktif</div>
-      <p class="text-sm" style="color:var(--espresso-light)">Shift harus dalam status AKTIF untuk membuka kasir POS.</p>
-    </div>`;
-  }
-
-  const txList = (APP.state.transactions || []).filter(t => t.shift_id === shift.shift_id);
-  const txCompleted = txList.filter(t => t.status === 'COMPLETED');
-  const txCount = txCompleted.length;
-  // BLIND SYSTEM: Total tersembunyi di UI Kasir AGS
-  // Hanya tampilkan jumlah transaksi, bukan total nominal tunai
-
-  return `
-    <div class="mb-5">
-      <div class="flex items-center justify-between mb-1">
-        <h2 class="text-xl font-bold">Kasir POS</h2>
-        <span class="badge-active">SHIFT AKTIF</span>
-      </div>
-      <div class="text-xs" style="color:var(--espresso-light)">🔒 Total penjualan tunai tersembunyi (Blind System)</div>
-    </div>
-
-    <!-- Menu Grid -->
-    <div class="card mb-4">
-      <div class="text-sm font-semibold mb-3">Pilih Menu</div>
-      <div id="menu-grid" class="grid grid-cols-2 gap-3 sm:grid-cols-3"></div>
-    </div>
-
-    <!-- Cart -->
-    <div class="card mb-4">
-      <div class="flex items-center justify-between mb-3">
-        <div class="text-sm font-semibold">Keranjang</div>
-        <button onclick="clearCart()" class="text-xs" style="color:var(--espresso-light); background:none; border:none; cursor:pointer">Bersihkan</button>
-      </div>
-      <div id="cart-items" class="mb-3 min-h-12"></div>
-      <hr class="section-divider">
-      <div class="flex items-center justify-between">
-        <div class="text-sm font-semibold">Total</div>
-        <div id="cart-total" class="font-mono-num text-xl font-bold" style="color:var(--orange)">Rp 0</div>
-      </div>
-    </div>
-
-    <!-- Payment -->
-    <div class="card mb-4">
-      <div class="text-sm font-semibold mb-3">Metode Pembayaran</div>
-      <div class="grid grid-cols-2 gap-2 mb-3" id="payment-method-btns">
-        <button class="pay-method-btn" data-method="TUNAI" data-channel="KASIR" onclick="setPayment('TUNAI','KASIR')">💵 Tunai</button>
-        <button class="pay-method-btn" data-method="QRIS" data-channel="KASIR" onclick="setPayment('QRIS','KASIR')">📱 QRIS Dinamis</button>
-        <button class="pay-method-btn" data-method="OFD" data-channel="GRABFOOD" onclick="setPayment('OFD','GRABFOOD')">🟢 GrabFood</button>
-        <button class="pay-method-btn" data-method="OFD" data-channel="SHOPEEFOOD" onclick="setPayment('OFD','SHOPEEFOOD')">🟠 ShopeeFood</button>
-      </div>
-    </div>
-
-    <!-- Charge Button -->
-    <button onclick="processTx('${shift.shift_id}')" class="btn-primary text-lg" style="min-height:56px;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-      Proses Pembayaran
-    </button>
-
-    <!-- Recent Transactions -->
-    <div class="card mt-5">
-      <div class="text-sm font-semibold mb-3">Transaksi Shift Ini (${txCount})</div>
-      ${txList.length === 0 ? '<div class="text-xs text-center py-4" style="color:var(--espresso-light)">Belum ada transaksi</div>' :
-        txList.slice(0,10).map(tx => {
-          const items = safeParseJson(tx.items_json, []);
-          const isVoided = tx.status === 'VOIDED';
-          const isPending = tx.status === 'VOID_PENDING';
-          return `
-          <div class="flex items-center justify-between py-2.5 border-b" style="border-color:var(--border); ${isVoided ? 'opacity:0.4' : ''}">
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-medium truncate ${isVoided ? 'line-through' : ''}">${items.map(i => i.name + ' x' + i.qty).join(', ')}</div>
-              <div class="text-xs mt-0.5" style="color:var(--espresso-light)">${tx.payment_method}${tx.payment_channel !== 'KASIR' ? ' — '+tx.payment_channel : ''} · ${formatTs(tx.timestamp)}</div>
-              ${tx.no_receipt_claim ? '<span class="text-xs" style="color:var(--amber)">⚠ Tanpa Struk</span>' : ''}
-            </div>
-            <div class="flex items-center gap-2 ml-3">
-              <div class="font-mono-num font-semibold text-sm ${isVoided ? 'line-through' : ''}">${formatRp(tx.total_amount)}</div>
-              ${isPending ? '<span class="badge-pending text-xs">VOID PENDING</span>' : ''}
-              ${isVoided ? '<span class="badge-alert text-xs">VOID</span>' : ''}
-              ${!isVoided && !isPending ? `<button onclick="showVoidModal('${tx.tx_id}', '${tx.total_amount}', '${shift.shift_id}')" class="text-xs px-2 py-1 rounded" style="background:var(--amber-light); color:var(--amber); border:1px solid var(--amber); cursor:pointer; white-space:nowrap">Ajukan Void</button>` : ''}
-            </div>
-          </div>`;
-        }).join('')
-      }
-    </div>
-  `;
-}
-
-function initPOS() {
-  // Render menu grid
-  const grid = document.getElementById('menu-grid');
-  if (!grid) return;
-  grid.innerHTML = MENUS.map(m => `
-    <div class="menu-card" id="menu-card-${m.id}" onclick="toggleMenu('${m.id}')">
-      <div id="qty-badge-${m.id}" class="qty-badge hidden">0</div>
-      <div class="text-2xl mb-2">${m.emoji}</div>
-      <div class="text-sm font-semibold leading-tight">${m.name}</div>
-      <div class="font-mono-num text-sm mt-1 font-bold" style="color:var(--orange)">${formatRp(m.price)}</div>
-    </div>
-  `).join('');
-
-  // Style payment buttons
-  document.querySelectorAll('.pay-method-btn').forEach(btn => {
-    btn.style.cssText = 'border:1.5px solid var(--border); border-radius:10px; padding:12px 8px; background:var(--white); cursor:pointer; font-size:13px; font-weight:500; transition:all 0.15s; text-align:center; color:var(--espresso)';
-    btn.addEventListener('mouseover', () => { if (!btn.classList.contains('selected')) btn.style.borderColor = 'var(--orange)'; });
-    btn.addEventListener('mouseout', () => { if (!btn.classList.contains('selected')) btn.style.borderColor = 'var(--border)'; });
-  });
-
-  updateCartUI();
-  setPayment('TUNAI', 'KASIR');
-}
-
-function toggleMenu(menuId) {
-  const menu = MENUS.find(m => m.id === menuId);
-  if (!menu) return;
-  if (!cart[menuId]) cart[menuId] = 0;
-  cart[menuId]++;
-  updateCartUI();
-}
-
-function clearCart() { cart = {}; updateCartUI(); }
-
-function updateQty(menuId, delta) {
-  if (!cart[menuId]) cart[menuId] = 0;
-  cart[menuId] = Math.max(0, cart[menuId] + delta);
-  if (cart[menuId] === 0) delete cart[menuId];
-  updateCartUI();
-}
-
-function updateCartUI() {
-  // Update menu cards
-  MENUS.forEach(m => {
-    const card = document.getElementById('menu-card-' + m.id);
-    const badge = document.getElementById('qty-badge-' + m.id);
-    if (!card || !badge) return;
-    const qty = cart[m.id] || 0;
-    if (qty > 0) {
-      card.classList.add('selected');
-      badge.classList.remove('hidden');
-      badge.textContent = qty;
-    } else {
-      card.classList.remove('selected');
-      badge.classList.add('hidden');
-    }
-  });
-
-  // Update cart items
-  const cartDiv = document.getElementById('cart-items');
-  const totalEl = document.getElementById('cart-total');
-  if (!cartDiv || !totalEl) return;
-
-  const cartEntries = Object.entries(cart).filter(([k,v]) => v > 0);
-  if (cartEntries.length === 0) {
-    cartDiv.innerHTML = '<div class="text-xs text-center py-3" style="color:var(--espresso-light)">Belum ada menu dipilih</div>';
-    totalEl.textContent = 'Rp 0';
-    return;
-  }
-
-  let total = 0;
-  cartDiv.innerHTML = cartEntries.map(([menuId, qty]) => {
-    const menu = MENUS.find(m => m.id === menuId);
-    if (!menu) return '';
-    const sub = menu.price * qty;
-    total += sub;
-    return `
-      <div class="flex items-center justify-between py-2">
-        <div class="text-sm">${menu.emoji} ${menu.name}</div>
-        <div class="flex items-center gap-2">
-          <button onclick="updateQty('${menuId}',-1)" class="w-7 h-7 rounded-full text-sm font-bold flex items-center justify-center" style="background:var(--ivory); border:1px solid var(--border); cursor:pointer">−</button>
-          <span class="font-mono-num font-semibold text-sm w-5 text-center">${qty}</span>
-          <button onclick="updateQty('${menuId}',1)" class="w-7 h-7 rounded-full text-sm font-bold flex items-center justify-center" style="background:var(--ivory); border:1px solid var(--border); cursor:pointer">+</button>
-          <div class="font-mono-num text-sm w-20 text-right font-semibold">${formatRp(sub)}</div>
-        </div>
-      </div>
-    `;
-  }).join('');
-  totalEl.textContent = formatRp(total);
-}
-
-function setPayment(method, channel) {
-  selectedPaymentMethod = method;
-  selectedChannel = channel;
-  document.querySelectorAll('.pay-method-btn').forEach(btn => {
-    const isSelected = btn.dataset.method === method && btn.dataset.channel === channel;
-    btn.style.borderColor = isSelected ? 'var(--orange)' : 'var(--border)';
-    btn.style.background = isSelected ? 'var(--orange-light)' : 'var(--white)';
-    btn.style.fontWeight = isSelected ? '700' : '500';
-    btn.classList.toggle('selected', isSelected);
-  });
-}
-
-function processTx(shiftId) {
-  const cartEntries = Object.entries(cart).filter(([k,v]) => v > 0);
-  if (cartEntries.length === 0) {
-    toast('Pilih menu terlebih dahulu', 'warning');
-    return;
-  }
-  const items = cartEntries.map(([menuId, qty]) => {
-    const menu = MENUS.find(m => m.id === menuId);
-    return { id: menuId, name: menu.name, price: menu.price, qty, subtotal: menu.price * qty };
-  });
-  const total = items.reduce((s, i) => s + i.subtotal, 0);
-
-  // Store pending tx
-  APP.pendingTx = { shiftId, items, total, paymentMethod: selectedPaymentMethod, channel: selectedChannel };
-
-  // Show receipt modal
-  const receiptContent = document.getElementById('receipt-content');
-  receiptContent.innerHTML = `
-    <div style="text-align:center; margin-bottom:12px">
-      <strong>AYAM GEPREK SARJANA</strong><br>
-      Kopma UNY — ${formatDate(new Date().toISOString())}<br>
-      ————————————————
-    </div>
-    ${items.map(i => `${i.name.padEnd(20)} ${String(i.qty).padStart(2)}  ${formatRp(i.subtotal)}`).join('<br>')}
-    <br>————————————————<br>
-    <strong>TOTAL: ${formatRp(total)}</strong><br>
-    Bayar via: ${selectedPaymentMethod}${selectedChannel !== 'KASIR' ? ' / ' + selectedChannel : ''}<br>
-    ————————————————<br>
-    <small>Terima kasih! Makan yang kenyang 🍗</small>
-  `;
-  showModal('modal-receipt');
-}
-
-function closeReceiptModal() {
-  if (APP.pendingTx) {
-    const { shiftId, items, total, paymentMethod, channel } = APP.pendingTx;
-    postToApi('ADD_TRANSACTION', {
-      shift_id: shiftId,
-      items,
-      total_amount: total,
-      payment_method: paymentMethod,
-      payment_channel: channel,
-      receipt_printed: true,
-      no_receipt_claim: false,
-      actor_role: APP.role,
-      actor_name: ROLE_LABELS[APP.role]
-    });
-    APP.pendingTx = null;
-    cart = {};
-    toast('Transaksi berhasil disimpan', 'success');
-  }
-  closeModal('modal-receipt');
-  renderPage();
-}
-
-function claimNoReceipt() {
-  if (APP.pendingTx) {
-    const { shiftId, items, total, paymentMethod, channel } = APP.pendingTx;
-    postToApi('ADD_TRANSACTION', {
-      shift_id: shiftId,
-      items,
-      total_amount: total,
-      payment_method: paymentMethod,
-      payment_channel: channel,
-      receipt_printed: false,
-      no_receipt_claim: true,
-      actor_role: APP.role,
-      actor_name: ROLE_LABELS[APP.role]
-    });
-    APP.pendingTx = null;
-    cart = {};
-    toast('⚠️ Insiden tanpa struk dicatat di log audit', 'warning');
-  }
-  closeModal('modal-receipt');
-  renderPage();
-}
-
-function showVoidModal(txId, amount, shiftId) {
-  APP.pendingVoidTxId = txId;
-  document.getElementById('void-tx-info').innerHTML = `
-    <div class="text-sm font-semibold">Transaksi yang diajukan void:</div>
-    <div class="font-mono-num text-lg font-bold mt-1" style="color:var(--red)">${formatRp(amount)}</div>
-    <div class="text-xs mt-1" style="color:var(--espresso-light)">ID: ${txId}</div>
-  `;
-  document.getElementById('void-type').value = 'VOID';
-  document.getElementById('void-reason').value = '';
-  document.getElementById('void-discount-field').classList.add('hidden');
-  document.getElementById('void-type').onchange = () => {
-    document.getElementById('void-discount-field').classList.toggle('hidden', document.getElementById('void-type').value !== 'DISCOUNT');
-  };
-  showModal('modal-void');
-  window._pendingVoidShiftId = shiftId;
-}
-
-function submitVoidRequest() {
-  const reason = document.getElementById('void-reason').value;
-  const type = document.getElementById('void-type').value;
-  if (!reason) { toast('Pilih alasan pengajuan', 'warning'); return; }
-  const discountAmount = type === 'DISCOUNT' ? (document.getElementById('void-discount-amount').value || 0) : 0;
-  postToApi('VOID_TRANSACTION', {
-    shift_id: window._pendingVoidShiftId,
-    tx_id: APP.pendingVoidTxId,
-    type,
-    reason,
-    discount_amount: discountAmount,
-    actor_role: APP.role,
-    actor_name: ROLE_LABELS[APP.role]
-  });
-  closeModal('modal-void');
-  toast('Pengajuan Void dikirim ke Manajemen', 'success');
-  renderPage();
-}
-
-// ============================================================
-// PAGE: SHIFT MANAGEMENT (KASIR AGS)
-// ============================================================
-function renderShiftManagement() {
-  const shift = getActiveShift();
-  if (!shift || !['ACTIVE'].includes(shift.status)) {
-    return `<div class="card text-center py-8">
-      <div class="text-3xl mb-3">⚙️</div>
-      <div class="font-semibold mb-2">Tidak ada shift aktif</div>
-      <p class="text-sm" style="color:var(--espresso-light)">Shift harus AKTIF untuk melakukan penutupan.</p>
-    </div>`;
-  }
-
-  const txList = getShiftTransactions(shift.shift_id);
-  const cashTotal = txList.filter(t => t.payment_method === 'TUNAI').reduce((s,t) => s + Number(t.total_amount||0), 0);
-  // BLIND: cashTotal used internally, NOT shown to Kasir AGS
-
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Penutupan Shift</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Lakukan blind cash count sebelum menyerahkan kantong ke Kasir Pusat.</p>
-    </div>
-
-    <!-- Float info -->
-    <div class="card mb-4">
-      <div class="text-sm font-semibold mb-3">Ringkasan Shift</div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="p-3 rounded-xl" style="background:var(--ivory)">
-          <div class="rp-label">Modal Awal (Float)</div>
-          <div class="font-mono-num font-bold text-lg mt-1">${formatRp(shift.float_amount)}</div>
-        </div>
-        <div class="p-3 rounded-xl" style="background:var(--ivory)">
-          <div class="rp-label">Transaksi</div>
-          <div class="font-mono-num font-bold text-lg mt-1">${txList.length} transaksi</div>
-        </div>
-      </div>
-      <div class="mt-3 p-3 rounded-xl" style="background:var(--red-light); border:1px solid #FCA5A5">
-        <p class="text-xs font-semibold" style="color:var(--red)">🔒 BLIND SYSTEM AKTIF</p>
-        <p class="text-xs mt-1" style="color:#991B1B">Total penjualan tunai tidak ditampilkan. Hitung uang fisik secara mandiri tanpa melihat angka sistem.</p>
-      </div>
-    </div>
-
-    <!-- Blind Cash Count Form -->
-    <div class="card mb-4">
-      <div class="text-sm font-semibold mb-4">Blind Cash Count</div>
-
-      <label class="block text-sm font-medium mb-1">Total Uang Fisik di Laci (Rp) *</label>
-      <input id="cash-total-input" type="number" class="input-field mb-1" placeholder="0">
-      <div class="text-xs mb-4" style="color:var(--espresso-light)">Hitung seluruh uang fisik di laci, termasuk modal awal</div>
-
-      <label class="block text-sm font-medium mb-1">Nomor Segel Kantong *</label>
-      <input id="seal-number-input" type="text" class="input-field mb-1" placeholder="SGL-2026-001">
-      <div class="text-xs mb-4" style="color:var(--espresso-light)">Tulis nomor segel pada kantong setoran, lalu input di sini</div>
-
-      <label class="block text-sm font-medium mb-1">Catatan (Opsional)</label>
-      <textarea id="shift-notes-input" class="input-field" rows="2" placeholder="Kendala, keterangan khusus..." style="resize:none"></textarea>
-    </div>
-
-    <!-- Preview -->
-    <div class="card mb-4" style="border-color:var(--orange)">
-      <div class="text-sm font-semibold mb-3">Preview Berita Acara Setoran</div>
-      <div class="text-xs space-y-1" style="font-family:monospace; line-height:1.8">
-        <div>Tanggal: ${formatDate(new Date().toISOString())}</div>
-        <div>Modal Awal: ${formatRp(shift.float_amount)}</div>
-        <div>Kas Fisik Laci: <strong style="color:var(--orange)">[Belum diisi]</strong></div>
-        <div>Kas Bersih Setoran: <strong style="color:var(--orange)">[Fisik − Modal Awal]</strong></div>
-        <div>Nomor Segel: <strong>[Belum diisi]</strong></div>
-        <div style="color:var(--red); font-weight:600">⚠ ANGKA TOTAL POS TIDAK DITAMPILKAN (Blind)</div>
-      </div>
-    </div>
-
-    <button onclick="submitCloseShift('${shift.shift_id}', ${shift.float_amount})" class="btn-primary" style="background:var(--espresso)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      Tutup Shift & Serahkan Kantong
-    </button>
-  `;
-}
-
-function submitCloseShift(shiftId, floatAmount) {
-  const cashTotal = parseFloat(document.getElementById('cash-total-input').value) || 0;
-  const sealNumber = document.getElementById('seal-number-input').value.trim();
-  const notes = document.getElementById('shift-notes-input').value.trim();
-  if (!cashTotal || cashTotal <= 0) { toast('Isi total uang fisik di laci', 'warning'); return; }
-  if (!sealNumber) { toast('Isi nomor segel kantong', 'warning'); return; }
-  const netCash = cashTotal - floatAmount;
-  showConfirm({
-    title: 'Tutup Shift?',
-    desc: '',
-    extra: `
-      <div class="p-4 rounded-xl mb-2" style="background:var(--ivory)">
-        <div class="text-sm space-y-2">
-          <div class="flex justify-between"><span>Kas Fisik Laci</span><span class="font-mono-num font-bold">${formatRp(cashTotal)}</span></div>
-          <div class="flex justify-between"><span>Modal Awal (Float)</span><span class="font-mono-num">− ${formatRp(floatAmount)}</span></div>
-          <hr class="section-divider" style="margin:8px 0">
-          <div class="flex justify-between font-bold"><span>Kas Bersih Setoran</span><span class="font-mono-num text-lg" style="color:var(--orange)">${formatRp(netCash)}</span></div>
-          <div class="flex justify-between"><span>Nomor Segel</span><span class="font-semibold">${sealNumber}</span></div>
-        </div>
-      </div>
-      <p class="text-xs" style="color:var(--espresso-light)">Pastikan uang sudah dimasukkan ke kantong dan segel terpasang sebelum menekan Tutup.</p>
-    `,
-    okLabel: 'Tutup & Serahkan',
-    okClass: 'btn-primary',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-    iconBg: 'var(--orange-light)',
-    onOk: () => {
-      postToApi('CLOSE_SHIFT_KASIR', {
-        shift_id: shiftId,
-        blind_cash_kasir: netCash,
-        seal_number: sealNumber,
-        kasir_notes: notes,
-        actor_role: APP.role,
-        actor_name: ROLE_LABELS[APP.role]
-      });
-      toast('Shift ditutup. Menunggu verifikasi Kasir Pusat.', 'success');
-    }
-  });
-}
-
-// ============================================================
-// PAGE: CREATE SHIFT (KASIR PUSAT)
-// ============================================================
-function showCreateShift() {
-  const existing = getActiveShift();
-  if (existing) {
-    toast('Sudah ada shift aktif. Selesaikan dulu sebelum membuat baru.', 'warning');
-    return;
-  }
-  showConfirm({
-    title: 'Buat Shift Baru',
-    desc: 'Masukkan nominal modal awal yang akan diserahkan ke Kasir AGS.',
-    extra: `
-      <label class="block text-sm font-medium mb-1 mt-3">Modal Awal (Float) — Rp</label>
-      <input id="float-input" type="number" class="input-field mb-3" value="200000" min="0">
-      <label class="block text-sm font-medium mb-1">Nama Kasir AGS</label>
-      <input id="kasir-name-input" type="text" class="input-field" placeholder="Nama Kasir AGS">
-    `,
-    okLabel: 'Serahkan Modal',
-    okClass: 'btn-primary',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-    iconBg: 'var(--orange-light)',
-    onOk: () => {
-      const floatAmount = parseFloat(document.getElementById('float-input').value) || 200000;
-      const kasirName = document.getElementById('kasir-name-input').value.trim() || 'Kasir AGS';
-      postToApi('CREATE_SHIFT', {
-        date: new Date().toISOString().substr(0,10),
-        float_amount: floatAmount,
-        kasir_ags_name: kasirName,
-        actor_role: APP.role,
-        actor_name: ROLE_LABELS[APP.role]
-      });
-      toast('Shift dibuat. Modal siap diserahkan ke Kasir AGS.', 'success');
-    }
-  });
-}
-
-function confirmFloat(shiftId) {
-  showConfirm({
-    title: 'Konfirmasi Penerimaan Modal',
-    desc: 'Dengan menekan tombol ini, Anda menyatakan telah menerima dan menghitung uang sesuai nominal. Ini bersifat mengikat.',
-    okLabel: 'Konfirmasi & Tanda Tangan',
-    okClass: 'btn-green',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
-    iconBg: 'var(--green-light)',
-    onOk: () => {
-      postToApi('CONFIRM_FLOAT', {
-        shift_id: shiftId,
-        actor_role: APP.role,
-        actor_name: ROLE_LABELS[APP.role]
-      });
-      toast('Modal awal dikonfirmasi. Shift AKTIF!', 'success');
-    }
-  });
-}
-
-// ============================================================
-// PAGE: SETTLEMENT (KASIR PUSAT)
-// ============================================================
-function renderSettlement() {
-  const pendingShifts = (APP.state.shifts || []).filter(s => s.status === 'AWAITING_PUSAT');
-  const doneShifts = (APP.state.shifts || []).filter(s => ['AWAITING_MANAGEMENT','LOCKED','UNMATCHED_ALERT'].includes(s.status));
-
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Eksekusi Settlement</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Verifikasi setoran & jalankan triangulasi 3 arah</p>
-    </div>
-
-    ${pendingShifts.length === 0 ? `
-      <div class="card text-center py-8 mb-5">
-        <div class="text-3xl mb-3">✅</div>
-        <div class="font-semibold mb-2">Tidak ada setoran menunggu</div>
-        <p class="text-sm" style="color:var(--espresso-light)">Setoran shift baru akan muncul di sini setelah Kasir AGS menutup shift.</p>
-        <button onclick="showCreateShift()" class="btn-primary mt-4" style="max-width:280px; margin:16px auto 0">
-          Buat Shift Baru
-        </button>
-      </div>
-    ` : pendingShifts.map(shift => renderSettlementCard(shift)).join('')}
-
-    ${doneShifts.length > 0 ? `
-      <div class="mb-2 text-xs font-semibold mt-4" style="color:var(--espresso-light)">RIWAYAT SETTLEMENT</div>
-      ${doneShifts.slice(0,5).map(shift => `
-        <div class="card mb-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-sm font-semibold">${formatDate(shift.date)}</div>
-              <div class="text-xs mt-1" style="color:var(--espresso-light)">Segel: ${shift.seal_number || '-'}</div>
-            </div>
-            <div class="text-right">
-              ${renderTriBadge(shift.triangulation_result)}
-              <div class="text-xs mt-1" style="color:var(--espresso-light)">${shift.status}</div>
-            </div>
-          </div>
-        </div>
-      `).join('')}
-    ` : ''}
-  `;
-}
-
-function renderSettlementCard(shift) {
-  return `
-    <div class="card mb-4" style="border-color:var(--orange); border-width:2px">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <div class="font-bold text-sm">Setoran Shift — ${formatDate(shift.date)}</div>
-          <div class="text-xs mt-0.5" style="color:var(--espresso-light)">Kasir: ${shift.kasir_ags_name || '-'}</div>
-        </div>
-        <span class="badge-pending">MENUNGGU SETTLEMENT</span>
-      </div>
-
-      <!-- Step 1: Verifikasi Segel -->
-      <div class="p-4 rounded-xl mb-4" style="background:var(--ivory)">
-        <div class="text-sm font-semibold mb-2">Langkah 1 — Verifikasi Segel</div>
-        <div class="flex items-center gap-3 mb-3">
-          <div class="text-sm">Nomor Segel Kantong:</div>
-          <div class="font-mono-num font-bold text-base" style="color:var(--espresso)">${shift.seal_number || '-'}</div>
-        </div>
-        <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" id="seal-check-${shift.shift_id}" class="w-5 h-5 accent-green-600">
-          <span class="text-sm font-medium">Segel kantong utuh & nomor sesuai</span>
-        </label>
-      </div>
-
-      <!-- Step 2: Blind Count Pusat -->
-      <div class="p-4 rounded-xl mb-4" style="background:var(--ivory)">
-        <div class="text-sm font-semibold mb-2">Langkah 2 — Blind Count Kasir Pusat</div>
-        <p class="text-xs mb-3" style="color:var(--espresso-light)">Hitung fisik uang dalam kantong (isi bersih, tanpa modal awal) secara mandiri. Angka POS belum terlihat.</p>
-        <label class="block text-sm font-medium mb-1">Hasil Hitung Ulang Kas Bersih (Rp) *</label>
-        <input id="pusat-cash-${shift.shift_id}" type="number" class="input-field mb-2" placeholder="0">
-        <label class="block text-sm font-medium mb-1">Potongan Komisi QRIS (Rp)</label>
-        <input id="qris-comm-${shift.shift_id}" type="number" class="input-field mb-2" placeholder="0" value="0">
-        <label class="block text-sm font-medium mb-1">Potongan Komisi OFD (Rp)</label>
-        <input id="ofd-comm-${shift.shift_id}" type="number" class="input-field mb-2" placeholder="0" value="0">
-        <div class="grid grid-cols-2 gap-2 mt-2">
-          <div>
-            <label class="block text-xs font-medium mb-1">Status QRIS</label>
-            <select id="qris-status-${shift.shift_id}" class="input-field" style="font-size:13px; padding:9px 10px">
-              <option value="PENDING">⏳ Piutang Pending</option>
-              <option value="SETTLED">✅ Sudah Cair</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium mb-1">Status OFD</label>
-            <select id="ofd-status-${shift.shift_id}" class="input-field" style="font-size:13px; padding:9px 10px">
-              <option value="PENDING">⏳ Piutang Pending</option>
-              <option value="SETTLED">✅ Sudah Cair</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 3 -->
-      <div id="tolerance-note-wrap-${shift.shift_id}" class="p-4 rounded-xl mb-4 hidden" style="background:var(--amber-light)">
-        <div class="text-sm font-semibold mb-2" style="color:var(--amber)">Keterangan Toleransi (Wajib diisi)</div>
-        <input id="tolerance-note-${shift.shift_id}" type="text" class="input-field" placeholder="Contoh: Kembalian pecahan, uang basah...">
-      </div>
-
-      <button onclick="executeSettlement('${shift.shift_id}', ${shift.blind_cash_kasir || 0}, ${shift.float_amount || 200000})" class="btn-primary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        Eksekusi Settlement POS & Triangulasi
-      </button>
-    </div>
-  `;
-}
-
-function executeSettlement(shiftId, kasirAgsNet, floatAmount) {
-  const sealVerified = document.getElementById('seal-check-' + shiftId)?.checked;
-  if (!sealVerified) { toast('Centang verifikasi segel terlebih dahulu', 'warning'); return; }
-  const pusatCash = parseFloat(document.getElementById('pusat-cash-' + shiftId)?.value) || 0;
-  if (pusatCash <= 0) { toast('Isi hasil hitung ulang kas bersih', 'warning'); return; }
-
-  const qrisComm = parseFloat(document.getElementById('qris-comm-' + shiftId)?.value) || 0;
-  const ofdComm = parseFloat(document.getElementById('ofd-comm-' + shiftId)?.value) || 0;
-  const qrisStatus = document.getElementById('qris-status-' + shiftId)?.value || 'PENDING';
-  const ofdStatus = document.getElementById('ofd-status-' + shiftId)?.value || 'PENDING';
-
-  // Check if needs tolerance note
-  const shift = APP.state.shifts.find(s => s.shift_id === shiftId);
-  if (!shift) return;
-  const txList = (APP.state.transactions || []).filter(t => t.shift_id === shiftId && t.status === 'COMPLETED');
-  let posCash = txList.filter(t => t.payment_method === 'TUNAI').reduce((s,t) => s+Number(t.total_amount||0),0);
-  const diffs = [Math.abs(kasirAgsNet - posCash), Math.abs(pusatCash - posCash), Math.abs(kasirAgsNet - pusatCash)];
-  const maxDiff = Math.max(...diffs);
-
-  let toleranceNote = '';
-  if (maxDiff > 0 && maxDiff <= 5000) {
-    const noteEl = document.getElementById('tolerance-note-wrap-' + shiftId);
-    if (noteEl) noteEl.classList.remove('hidden');
-    toleranceNote = document.getElementById('tolerance-note-' + shiftId)?.value?.trim() || '';
-    if (!toleranceNote) {
-      toast('Isi keterangan toleransi selisih', 'warning');
-      return;
-    }
-  }
-
-  showConfirm({
-    title: 'Eksekusi Settlement?',
-    desc: 'Triangulasi akan membandingkan: Hitungan Kasir AGS, hitungan Anda, dan log POS. Tindakan ini tidak bisa dibatalkan.',
-    okLabel: 'Eksekusi Sekarang',
-    okClass: 'btn-primary',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2.5"><polyline points="22 4 12 14.01 9 11.01"/></svg>',
-    iconBg: 'var(--orange-light)',
-    onOk: () => {
-      postToApi('SETTLEMENT_EXECUTE', {
-        shift_id: shiftId,
-        blind_cash_pusat: pusatCash,
-        seal_verified: sealVerified,
-        tolerance_note: toleranceNote,
-        qris_commission: qrisComm,
-        ofd_commission: ofdComm,
-        qris_status: qrisStatus,
-        ofd_status: ofdStatus,
-        actor_role: APP.role,
-        actor_name: ROLE_LABELS[APP.role]
-      });
-      toast('Settlement dieksekusi! Lihat hasil triangulasi.', 'success');
-      setTimeout(() => renderPage(), 400);
-    }
-  });
-}
-
-function renderTriBadge(result) {
-  if (!result) return '<span class="badge-pending">Belum</span>';
-  if (result === 'MATCH') return '<span class="badge-match">✓ MATCH</span>';
-  if (result === 'WITHIN_TOLERANCE') return '<span class="badge-tolerance">~ TOLERANSI</span>';
-  if (result === 'UNMATCHED_ALERT') return '<span class="badge-alert">🚨 UNMATCHED</span>';
-  return '<span>' + result + '</span>';
-}
-
-// ============================================================
-// PAGE: NON-CASH RECONCILIATION (KASIR PUSAT)
-// ============================================================
-function renderNonCash() {
-  const settledShifts = (APP.state.shifts || []).filter(s =>
-    ['AWAITING_MANAGEMENT','LOCKED','UNMATCHED_ALERT'].includes(s.status));
-
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Rekonsiliasi Non-Tunai</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">QRIS & OFD — komisi & status pencairan</p>
-    </div>
-
-    ${settledShifts.length === 0 ? `
-      <div class="card text-center py-8">
-        <div class="text-3xl mb-3">📊</div>
-        <div class="font-semibold mb-2">Belum ada data settlement</div>
-        <p class="text-sm" style="color:var(--espresso-light)">Data akan muncul setelah settlement dieksekusi.</p>
-      </div>
-    ` : settledShifts.map(shift => {
-      const qrisTot = Number(shift.qris_total || 0);
-      const grabTot = Number(shift.grabfood_total || 0);
-      const shopTot = Number(shift.shopeefood_total || 0);
-      const ofdTot = grabTot + shopTot;
-      const qrisComm = qrisTot * 0.007; // 0.7%
-      const ofdComm = ofdTot * 0.20; // 20%
-
-      return `
-        <div class="card mb-4">
-          <div class="font-semibold mb-4">${formatDate(shift.date)}</div>
-
-          <div class="grid grid-cols-3 gap-3 mb-4">
-            <div class="p-3 rounded-xl text-center" style="background:var(--ivory)">
-              <div class="rp-label">QRIS</div>
-              <div class="font-mono-num font-bold text-base mt-1">${formatRp(qrisTot)}</div>
-            </div>
-            <div class="p-3 rounded-xl text-center" style="background:var(--ivory)">
-              <div class="rp-label">GrabFood</div>
-              <div class="font-mono-num font-bold text-base mt-1">${formatRp(grabTot)}</div>
-            </div>
-            <div class="p-3 rounded-xl text-center" style="background:var(--ivory)">
-              <div class="rp-label">ShopeeFood</div>
-              <div class="font-mono-num font-bold text-base mt-1">${formatRp(shopTot)}</div>
-            </div>
-          </div>
-
-          <div class="p-4 rounded-xl mb-4" style="background:var(--ivory)">
-            <div class="text-sm font-semibold mb-3">Estimasi Komisi/MDR</div>
-            <div class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span>QRIS (0.7%)</span>
-                <span class="font-mono-num text-red-600 font-semibold">− ${formatRp(Math.round(qrisComm))}</span>
-              </div>
-              <div class="flex justify-between">
-                <span>OFD — GrabFood+Shopee (20%)</span>
-                <span class="font-mono-num text-red-600 font-semibold">− ${formatRp(Math.round(ofdComm))}</span>
-              </div>
-              <hr class="section-divider">
-              <div class="flex justify-between font-bold">
-                <span>Total Net Non-Tunai</span>
-                <span class="font-mono-num" style="color:var(--green)">${formatRp(qrisTot + ofdTot - Math.round(qrisComm) - Math.round(ofdComm))}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Status update -->
-          <div class="grid grid-cols-2 gap-3 mb-4">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Status QRIS</label>
-              <select id="nc-qris-${shift.shift_id}" class="input-field" style="font-size:13px; padding:9px 10px">
-                <option value="PENDING" ${shift.qris_status === 'PENDING' ? 'selected' : ''}>⏳ Piutang Pending</option>
-                <option value="SETTLED" ${shift.qris_status === 'SETTLED' ? 'selected' : ''}>✅ Sudah Cair</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Status OFD</label>
-              <select id="nc-ofd-${shift.shift_id}" class="input-field" style="font-size:13px; padding:9px 10px">
-                <option value="PENDING" ${shift.ofd_status === 'PENDING' ? 'selected' : ''}>⏳ Piutang Pending</option>
-                <option value="SETTLED" ${shift.ofd_status === 'SETTLED' ? 'selected' : ''}>✅ Sudah Cair</option>
-              </select>
-            </div>
-          </div>
-
-          <button onclick="saveNonCashRecon('${shift.shift_id}')" class="btn-green">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Simpan Status Rekonsiliasi
-          </button>
-
-          <div class="mt-3 text-xs" style="color:var(--espresso-light)">
-            Status tersimpan: QRIS — <strong>${shift.qris_status || 'PENDING'}</strong>, OFD — <strong>${shift.ofd_status || 'PENDING'}</strong>
-          </div>
-        </div>
-      `;
-    }).join('')}
-  `;
-}
-
-function saveNonCashRecon(shiftId) {
-  const qrisStatus = document.getElementById('nc-qris-' + shiftId)?.value;
-  const ofdStatus = document.getElementById('nc-ofd-' + shiftId)?.value;
-  const shift = APP.state.shifts.find(s => s.shift_id === shiftId);
-  if (!shift) return;
-  const qrisTot = Number(shift.qris_total || 0);
-  const ofdTot = Number(shift.grabfood_total || 0) + Number(shift.shopeefood_total || 0);
-  postToApi('UPDATE_NONCASH_RECON', {
-    shift_id: shiftId,
-    qris_commission: Math.round(qrisTot * 0.007),
-    ofd_commission: Math.round(ofdTot * 0.20),
-    qris_status: qrisStatus,
-    ofd_status: ofdStatus,
-    actor_role: APP.role,
-    actor_name: ROLE_LABELS[APP.role]
-  });
-  toast('Status rekonsiliasi disimpan', 'success');
-}
-
-// ============================================================
-// PAGE: NOTIFICATIONS / VOID OTORISASI (MANAJEMEN)
-// ============================================================
-function renderNotifications() {
-  const pendingVoids = (APP.state.voidRequests || []).filter(v => v.status === 'PENDING');
-  const reviewedVoids = (APP.state.voidRequests || []).filter(v => v.status !== 'PENDING').slice(0, 15);
-
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Otorisasi Void & Diskon</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Segregation of Duties — otorisasi independen oleh Manajemen</p>
-    </div>
-
-    ${pendingVoids.length > 0 ? `
-      <div class="mb-2 text-xs font-semibold" style="color:var(--red)">⚡ MENUNGGU OTORISASI (${pendingVoids.length})</div>
-      ${pendingVoids.map(vr => renderVoidCard(vr, true)).join('')}
-    ` : `
-      <div class="card text-center py-6 mb-5" style="border-color:var(--green)">
-        <div class="text-3xl mb-2">✅</div>
-        <div class="font-semibold text-sm">Tidak ada pengajuan pending</div>
-      </div>
-    `}
-
-    ${reviewedVoids.length > 0 ? `
-      <div class="mb-2 text-xs font-semibold mt-5" style="color:var(--espresso-light)">RIWAYAT OTORISASI</div>
-      ${reviewedVoids.map(vr => renderVoidCard(vr, false)).join('')}
-    ` : ''}
-  `;
-}
-
-function renderVoidCard(vr, isPending) {
-  const tx = (APP.state.transactions || []).find(t => t.tx_id === vr.tx_id);
-  const items = tx ? safeParseJson(tx.items_json, []) : [];
-  return `
-    <div class="card mb-3" style="${isPending ? 'border-color:var(--amber);border-width:2px' : ''}">
-      <div class="flex items-start justify-between mb-2">
-        <div>
-          <div class="text-sm font-semibold">${vr.type === 'DISCOUNT' ? '💸 Diskon' : '🗑️ Void'} — ${formatTs(vr.requested_at)}</div>
-          <div class="text-xs mt-0.5" style="color:var(--espresso-light)">Oleh: ${vr.requested_by}</div>
-        </div>
-        ${isPending ? '<span class="badge-pending">PENDING</span>' :
-          vr.status === 'APPROVED' ? '<span class="badge-match">APPROVED</span>' : '<span class="badge-alert">REJECTED</span>'}
-      </div>
-      ${tx ? `<div class="p-3 rounded-xl mb-3" style="background:var(--ivory)">
-        <div class="text-xs font-medium">${items.map(i => i.name + ' x' + i.qty).join(', ')}</div>
-        <div class="font-mono-num font-bold text-base mt-1">${formatRp(tx.total_amount)}</div>
-        ${vr.discount_amount > 0 ? `<div class="text-xs" style="color:var(--amber)">Diskon: ${formatRp(vr.discount_amount)}</div>` : ''}
-      </div>` : ''}
-      <div class="text-sm mb-3"><strong>Alasan:</strong> ${vr.reason}</div>
-      ${isPending ? `
-        <div class="mb-3">
-          <input id="review-note-${vr.void_id}" type="text" class="input-field" placeholder="Catatan review (opsional)">
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="reviewVoid('${vr.void_id}', '${vr.shift_id}', true)" class="btn-green">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Approve
-          </button>
-          <button onclick="reviewVoid('${vr.void_id}', '${vr.shift_id}', false)" class="btn-red">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            Reject
-          </button>
-        </div>
-      ` : `<div class="text-xs" style="color:var(--espresso-light)">Review oleh: ${vr.reviewed_by || '-'} · ${formatTs(vr.reviewed_at)}</div>
-           ${vr.review_note ? `<div class="text-xs mt-1">Catatan: ${vr.review_note}</div>` : ''}`}
-    </div>
-  `;
-}
-
-function reviewVoid(voidId, shiftId, approved) {
-  const noteEl = document.getElementById('review-note-' + voidId);
-  const reviewNote = noteEl ? noteEl.value.trim() : '';
-  showConfirm({
-    title: approved ? 'Approve Void/Diskon?' : 'Reject Pengajuan?',
-    desc: approved ?
-      'Transaksi akan dibatalkan/didiskon. Tindakan ini tercatat permanen di audit log.' :
-      'Pengajuan ditolak. Transaksi tetap valid.',
-    okLabel: approved ? 'Approve' : 'Reject',
-    okClass: approved ? 'btn-green' : 'btn-red',
-    iconHtml: approved ?
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' :
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-    iconBg: approved ? 'var(--green-light)' : 'var(--red-light)',
-    onOk: () => {
-      postToApi('REVIEW_VOID', {
-        void_id: voidId,
-        shift_id: shiftId,
-        approved,
-        review_note: reviewNote,
-        actor_role: APP.role,
-        actor_name: ROLE_LABELS[APP.role]
-      });
-      toast(approved ? 'Void disetujui' : 'Pengajuan ditolak', approved ? 'success' : 'warning');
-    }
-  });
-}
-
-// ============================================================
-// PAGE: DASHBOARD MANAJEMEN
-// ============================================================
-function renderDashboard() {
-  const shifts = APP.state.shifts || [];
-  const transactions = APP.state.transactions || [];
-  const voidReqs = APP.state.voidRequests || [];
-
-  // KPI
-  const totalOmzet = transactions.filter(t => t.status === 'COMPLETED').reduce((s,t) => s+Number(t.total_amount||0), 0);
-  const totalVoid = voidReqs.filter(v => v.status === 'APPROVED').length;
-  const piutangQris = shifts.filter(s => s.qris_status === 'PENDING').reduce((s,sh) => s+Number(sh.qris_total||0), 0);
-  const piutangOfd = shifts.filter(s => s.ofd_status === 'PENDING').reduce((s,sh) => s+Number(sh.grabfood_total||0)+Number(sh.shopeefood_total||0), 0);
-  const totalSelisih = shifts.filter(s => s.triangulation_result === 'UNMATCHED_ALERT').length;
-
-  const awaitingApproval = shifts.filter(s => s.status === 'AWAITING_MANAGEMENT' || s.status === 'UNMATCHED_ALERT');
-
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Executive Dashboard</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Ringkasan KPI & Maker-Checker LKH</p>
-    </div>
-
-    <!-- KPI Grid -->
-    <div class="grid grid-cols-2 gap-3 mb-6">
-      <div class="card" style="border-left:4px solid var(--orange)">
-        <div class="rp-label mb-1">Total Omzet</div>
-        <div class="font-mono-num text-xl font-bold" style="color:var(--orange)">${formatRp(totalOmzet)}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">${shifts.length} shift</div>
-      </div>
-      <div class="card" style="border-left:4px solid var(--red)">
-        <div class="rp-label mb-1">Void Disetujui</div>
-        <div class="font-mono-num text-xl font-bold" style="color:var(--red)">${totalVoid}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">transaksi dibatalkan</div>
-      </div>
-      <div class="card" style="border-left:4px solid var(--amber)">
-        <div class="rp-label mb-1">Piutang QRIS</div>
-        <div class="font-mono-num text-xl font-bold" style="color:var(--amber)">${formatRp(piutangQris)}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">belum cair ke rek.</div>
-      </div>
-      <div class="card" style="border-left:4px solid var(--amber)">
-        <div class="rp-label mb-1">Piutang OFD</div>
-        <div class="font-mono-num text-xl font-bold" style="color:var(--amber)">${formatRp(piutangOfd)}</div>
-        <div class="text-xs mt-1" style="color:var(--espresso-light)">belum cair ke rek.</div>
-      </div>
-    </div>
-
-    <!-- Alert -->
-    ${totalSelisih > 0 ? `
-    <div class="card mb-4" style="border-color:var(--red);border-width:2px">
-      <div class="flex items-center gap-2 mb-2">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <div class="font-semibold text-sm" style="color:var(--red)">${totalSelisih} UNMATCHED ALERT aktif</div>
-      </div>
-      <p class="text-xs" style="color:var(--espresso-light)">Shift dengan selisih kas >Rp5.000 memerlukan investigasi dan catatan sebelum LKH dikunci.</p>
-    </div>
-    ` : ''}
-
-    <!-- Shifts awaiting approval -->
-    ${awaitingApproval.length > 0 ? `
-      <div class="mb-2 text-xs font-semibold" style="color:var(--espresso-light)">MENUNGGU APPROVAL LKH</div>
-      ${awaitingApproval.map(shift => renderApprovalCard(shift)).join('')}
-    ` : `
-      <div class="card text-center py-6 mb-4">
-        <div class="text-3xl mb-2">✅</div>
-        <div class="text-sm font-semibold">Semua shift sudah diproses</div>
-      </div>
-    `}
-
-    <!-- All shifts history -->
-    <div class="mb-2 text-xs font-semibold mt-4" style="color:var(--espresso-light)">RIWAYAT SHIFT</div>
-    ${shifts.slice(0,10).map(shift => `
-      <div class="card mb-2">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm font-semibold">${formatDate(shift.date)}</div>
-            <div class="text-xs mt-0.5" style="color:var(--espresso-light)">${shift.kasir_ags_name || '-'} · ${shift.status}</div>
-          </div>
-          <div class="text-right">
-            ${renderTriBadge(shift.triangulation_result)}
-            ${shift.status === 'LOCKED' ? `<button onclick="showLKH('${shift.shift_id}')" class="text-xs mt-2 block" style="color:var(--blue);background:none;border:none;cursor:pointer;text-decoration:underline">Lihat LKH</button>` : ''}
-          </div>
-        </div>
-      </div>
-    `).join('')}
-  `;
-}
-
-function renderApprovalCard(shift) {
-  const isAlert = shift.status === 'UNMATCHED_ALERT';
-  const txList = (APP.state.transactions || []).filter(t => t.shift_id === shift.shift_id);
-  const totalOmzet = txList.filter(t => t.status === 'COMPLETED').reduce((s,t) => s+Number(t.total_amount||0), 0);
-
-  return `
-    <div class="card mb-4" style="border-color:${isAlert ? 'var(--red)' : 'var(--orange)'};border-width:2px">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <div class="font-bold text-sm">${formatDate(shift.date)}</div>
-          <div class="text-xs" style="color:var(--espresso-light)">Kasir: ${shift.kasir_ags_name || '-'}</div>
-        </div>
-        ${renderTriBadge(shift.triangulation_result)}
-      </div>
-
-      <!-- Triangulation Result -->
-      <div class="tri-box ${isAlert ? 'alert' : shift.triangulation_result === 'WITHIN_TOLERANCE' ? 'tolerance' : 'match'} mb-4">
-        <div class="text-xs font-semibold mb-2">Hasil Triangulasi 3 Arah</div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div>
-            <div class="text-xs" style="opacity:0.75">Kasir AGS</div>
-            <div class="font-mono-num font-bold">${formatRp(shift.blind_cash_kasir)}</div>
-          </div>
-          <div>
-            <div class="text-xs" style="opacity:0.75">Kasir Pusat</div>
-            <div class="font-mono-num font-bold">${formatRp(shift.blind_cash_pusat)}</div>
-          </div>
-          <div>
-            <div class="text-xs" style="opacity:0.75">Log POS</div>
-            <div class="font-mono-num font-bold">${formatRp(shift.pos_cash_total)}</div>
-          </div>
-        </div>
-        <div class="mt-2 text-sm font-bold">Selisih Maks: ${formatRp(shift.triangulation_diff)}</div>
-        ${shift.tolerance_note ? `<div class="text-xs mt-1 opacity-80">Ket. toleransi: ${shift.tolerance_note}</div>` : ''}
-      </div>
-
-      <!-- Non-Cash Summary -->
-      <div class="p-3 rounded-xl mb-4 text-sm" style="background:var(--ivory)">
-        <div class="font-semibold mb-2">Rekap Non-Tunai</div>
-        <div class="space-y-1">
-          <div class="flex justify-between"><span>QRIS</span><span class="font-mono-num">${formatRp(shift.qris_total)} <span class="text-xs" style="color:${shift.qris_status==='SETTLED'?'var(--green)':'var(--amber)'}">[${shift.qris_status==='SETTLED'?'Cair':'Pending'}]</span></span></div>
-          <div class="flex justify-between"><span>GrabFood</span><span class="font-mono-num">${formatRp(shift.grabfood_total)}</span></div>
-          <div class="flex justify-between"><span>ShopeeFood</span><span class="font-mono-num">${formatRp(shift.shopeefood_total)}</span></div>
-          <hr class="section-divider">
-          <div class="flex justify-between font-bold"><span>Total Omzet</span><span class="font-mono-num" style="color:var(--green)">${formatRp(totalOmzet)}</span></div>
-        </div>
-      </div>
-
-      ${isAlert ? `
-        <div class="mb-4">
-          <label class="block text-sm font-semibold mb-1" style="color:var(--red)">Catatan Hasil Investigasi (Wajib)</label>
-          <textarea id="invest-note-${shift.shift_id}" class="input-field" rows="3" placeholder="Jelaskan hasil investigasi selisih kas..."></textarea>
-        </div>
-      ` : ''}
-
-      <button onclick="approveLKH('${shift.shift_id}', ${isAlert})" class="btn-primary">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Approve & Kunci LKH
-      </button>
-    </div>
-  `;
-}
-
-function approveLKH(shiftId, requireInvestigation) {
-  let investigationNote = '';
-  if (requireInvestigation) {
-    investigationNote = document.getElementById('invest-note-' + shiftId)?.value?.trim() || '';
-    if (!investigationNote) {
-      toast('Isi catatan investigasi terlebih dahulu', 'warning');
-      return;
-    }
-  }
-  showConfirm({
-    title: 'Kunci LKH Permanen?',
-    desc: 'Laporan Keuangan Harian akan dikunci dan tidak dapat diubah oleh siapapun. Proses ini tidak bisa dibatalkan.',
-    okLabel: 'Approve & Kunci LKH',
-    okClass: 'btn-primary',
-    iconHtml: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-    iconBg: 'var(--orange-light)',
-    onOk: () => {
-      postToApi('APPROVE_LKH', {
-        shift_id: shiftId,
-        investigation_note: investigationNote,
-        actor_role: APP.role,
-        actor_name: ROLE_LABELS[APP.role]
-      });
-      toast('LKH dikunci! Laporan siap dicetak.', 'success');
-      setTimeout(() => showLKH(shiftId), 500);
-    }
-  });
-}
-
-function showLKH(shiftId) {
-  const shift = APP.state.shifts.find(s => s.shift_id === shiftId);
-  if (!shift) return;
-  const txList = (APP.state.transactions || []).filter(t => t.shift_id === shiftId);
-  const completed = txList.filter(t => t.status === 'COMPLETED');
-  const voided = txList.filter(t => t.status === 'VOIDED');
-  const cashTotal = completed.filter(t => t.payment_method === 'TUNAI').reduce((s,t) => s+Number(t.total_amount||0), 0);
-  const qrisTotal = Number(shift.qris_total || 0);
-  const ofdTotal = Number(shift.grabfood_total || 0) + Number(shift.shopeefood_total || 0);
-  const omzetTotal = cashTotal + qrisTotal + ofdTotal;
-  const qrisComm = Number(shift.qris_commission || 0);
-  const ofdComm = Number(shift.ofd_commission || 0);
-  const netTotal = omzetTotal - qrisComm - ofdComm;
-
-  document.getElementById('lkh-content').innerHTML = `
-    <div style="text-align:center; margin-bottom:20px; padding-bottom:16px; border-bottom:2px solid var(--border)">
-      <div style="font-size:18px; font-weight:800">LAPORAN KEUANGAN HARIAN (LKH)</div>
-      <div style="font-weight:600; margin-top:4px">AYAM GEPREK SARJANA — KOPMA UNY</div>
-      <div style="color:var(--espresso-light); font-size:13px; margin-top:4px">${formatDate(shift.date)}</div>
-      ${shift.lkh_locked ? '<div style="color:var(--red); font-weight:700; margin-top:6px; font-size:13px">🔒 TERKUNCI — DOKUMEN RESMI</div>' : ''}
-    </div>
-
-    <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:20px">
-      <tr><td colspan="2" style="font-weight:700; padding:6px 0; border-bottom:1px solid var(--border); font-size:14px">A. PENJUALAN</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Tunai</td><td style="text-align:right; font-family:monospace">${formatRp(cashTotal)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">QRIS</td><td style="text-align:right; font-family:monospace">${formatRp(qrisTotal)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">GrabFood</td><td style="text-align:right; font-family:monospace">${formatRp(shift.grabfood_total || 0)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">ShopeeFood</td><td style="text-align:right; font-family:monospace">${formatRp(shift.shopeefood_total || 0)}</td></tr>
-      <tr style="font-weight:700; border-top:1px solid var(--border)"><td style="padding:6px 0">TOTAL OMZET BRUTO</td><td style="text-align:right; font-family:monospace">${formatRp(omzetTotal)}</td></tr>
-
-      <tr><td colspan="2" style="font-weight:700; padding:12px 0 6px; border-bottom:1px solid var(--border); font-size:14px">B. BEBAN KOMISI</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Komisi QRIS (0.7%)</td><td style="text-align:right; font-family:monospace; color:var(--red)">− ${formatRp(qrisComm)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Komisi OFD (20%)</td><td style="text-align:right; font-family:monospace; color:var(--red)">− ${formatRp(ofdComm)}</td></tr>
-      <tr style="font-weight:700; border-top:1px solid var(--border)"><td style="padding:6px 0">TOTAL OMZET BERSIH</td><td style="text-align:right; font-family:monospace; color:var(--green)">${formatRp(netTotal)}</td></tr>
-
-      <tr><td colspan="2" style="font-weight:700; padding:12px 0 6px; border-bottom:1px solid var(--border); font-size:14px">C. VERIFIKASI KAS</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Hitungan Kasir AGS</td><td style="text-align:right; font-family:monospace">${formatRp(shift.blind_cash_kasir)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Hitungan Kasir Pusat</td><td style="text-align:right; font-family:monospace">${formatRp(shift.blind_cash_pusat)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Log POS Tunai</td><td style="text-align:right; font-family:monospace">${formatRp(shift.pos_cash_total)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Hasil Triangulasi</td><td style="text-align:right">${renderTriBadge(shift.triangulation_result)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Selisih Maks</td><td style="text-align:right; font-family:monospace">${formatRp(shift.triangulation_diff)}</td></tr>
-      ${shift.tolerance_note ? `<tr><td style="padding:4px 0 4px 12px">Ket. Toleransi</td><td style="text-align:right; font-size:12px">${shift.tolerance_note}</td></tr>` : ''}
-
-      <tr><td colspan="2" style="font-weight:700; padding:12px 0 6px; border-bottom:1px solid var(--border); font-size:14px">D. STATISTIK SHIFT</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Transaksi Completed</td><td style="text-align:right; font-family:monospace">${completed.length}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Transaksi Void</td><td style="text-align:right; font-family:monospace; color:var(--red)">${voided.length}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Modal Awal (Float)</td><td style="text-align:right; font-family:monospace">${formatRp(shift.float_amount)}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Nomor Segel</td><td style="text-align:right">${shift.seal_number || '-'}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Status QRIS</td><td style="text-align:right">${shift.qris_status === 'SETTLED' ? '✅ Sudah Cair' : '⏳ Pending'}</td></tr>
-      <tr><td style="padding:4px 0 4px 12px">Status OFD</td><td style="text-align:right">${shift.ofd_status === 'SETTLED' ? '✅ Sudah Cair' : '⏳ Pending'}</td></tr>
-    </table>
-
-    ${shift.investigation_note ? `
-      <div style="padding:12px; border-radius:8px; background:var(--red-light); border:1px solid #FCA5A5; margin-bottom:16px">
-        <div style="font-weight:700; color:var(--red); margin-bottom:4px; font-size:13px">Catatan Investigasi Selisih</div>
-        <div style="font-size:13px">${shift.investigation_note}</div>
-      </div>
-    ` : ''}
-
-    <div style="border-top:2px solid var(--border); padding-top:16px; margin-top:16px; font-size:12px; color:var(--espresso-light)">
-      <div>Disetujui oleh: <strong>${shift.approved_by || '-'}</strong></div>
-      <div>Tanggal Approval: <strong>${formatTs(shift.approved_at)}</strong></div>
-      <div>Kasir AGS: <strong>${shift.kasir_ags_name || '-'}</strong></div>
-      <div>Kasir Pusat: <strong>${shift.kasir_pusat_name || '-'}</strong></div>
-      <div style="margin-top:8px; font-size:11px">ID Shift: ${shift.shift_id}</div>
-    </div>
-  `;
-  showModal('modal-lkh');
-}
-
-// ============================================================
-// PAGE: STOCK OPNAME
-// ============================================================
-function renderStock() {
-  const shift = getActiveShift();
-  const latestOpname = (APP.state.stockOpname || [])[0];
-
-  // Calculate theoretical stock from transactions
-  let theoretical = {};
-  STOCK_ITEMS.forEach(si => { theoretical[si.id] = { name: si.name, unit: si.unit, sold: 0 }; });
-
-  if (shift) {
-    const txList = (APP.state.transactions || []).filter(t => t.shift_id === shift.shift_id && t.status === 'COMPLETED');
-    txList.forEach(tx => {
-      const items = safeParseJson(tx.items_json, []);
-      items.forEach(item => {
-        STOCK_ITEMS.forEach(si => {
-          if (si.menuIds.includes(item.id)) {
-            theoretical[si.id].sold += (item.qty || 0) * si.perItem;
-          }
-        });
-      });
-    });
-  }
-
-  const latestItems = latestOpname ? safeParseJson(latestOpname.items_json || latestOpname.items_json, []) : [];
-
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Stok Opname</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Input stok fisik — sistem otomatis bandingkan vs teoretis</p>
-    </div>
-
-    ${APP.role !== 'kasir_pusat' ? `
-    <!-- Input Form -->
-    <div class="card mb-5">
-      <div class="text-sm font-semibold mb-4">Input Stok Fisik Akhir Shift</div>
-      ${STOCK_ITEMS.map(si => `
-        <div class="flex items-center gap-3 mb-4">
-          <div class="flex-1">
-            <div class="text-sm font-medium">${si.name}</div>
-            <div class="text-xs" style="color:var(--espresso-light)">Terjual (POS): ${theoretical[si.id]?.sold || 0} ${si.unit}</div>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="stock-input-${si.id}" type="number" min="0" class="input-field text-center font-mono-num font-bold" style="width:80px" placeholder="0">
-            <span class="text-xs" style="color:var(--espresso-light); white-space:nowrap">${si.unit}</span>
-          </div>
-        </div>
-      `).join('')}
-      <label class="block text-sm font-medium mb-1">Catatan</label>
-      <textarea id="stock-notes" class="input-field mb-4" rows="2" placeholder="Bahan rusak, kekurangan..." style="resize:none"></textarea>
-      <button onclick="submitStockOpname('${shift?.shift_id || ''}')" class="btn-primary">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-        Submit Stok Opname
-      </button>
-    </div>
-    ` : ''}
-
-    <!-- Comparison Table (Manajemen & Kasir AGS) -->
-    ${latestOpname ? `
-      <div class="card mb-4">
-        <div class="text-sm font-semibold mb-1">Hasil Opname Terakhir</div>
-        <div class="text-xs mb-4" style="color:var(--espresso-light)">Oleh: ${latestOpname.submitted_by} · ${formatTs(latestOpname.timestamp)}</div>
-        <div class="scroll-x">
-          <table style="width:100%; font-size:13px; border-collapse:collapse; min-width:400px">
-            <thead>
-              <tr style="border-bottom:2px solid var(--border)">
-                <th style="text-align:left; padding:8px 4px; font-weight:600">Bahan</th>
-                <th style="text-align:center; padding:8px 4px; font-weight:600">Terjual</th>
-                <th style="text-align:center; padding:8px 4px; font-weight:600">Fisik Aktual</th>
-                <th style="text-align:center; padding:8px 4px; font-weight:600">Selisih</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${STOCK_ITEMS.map(si => {
-                const sold = theoretical[si.id]?.sold || 0;
-                const opItem = latestItems.find(i => i.id === si.id);
-                const actual = opItem ? Number(opItem.actual) : null;
-                const diff = actual !== null ? (actual - sold) : null;
-                const diffColor = diff === null ? 'var(--espresso-light)' : diff >= 0 ? 'var(--green)' : 'var(--red)';
-                return `
-                  <tr style="border-bottom:1px solid var(--border)">
-                    <td style="padding:8px 4px">${si.name}</td>
-                    <td style="text-align:center; padding:8px 4px; font-family:monospace">${sold}</td>
-                    <td style="text-align:center; padding:8px 4px; font-family:monospace; font-weight:600">${actual !== null ? actual : '—'}</td>
-                    <td style="text-align:center; padding:8px 4px; font-family:monospace; font-weight:700; color:${diffColor}">${diff !== null ? (diff >= 0 ? '+' : '') + diff : '—'}</td>
-                  </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    ` : `<div class="card text-center py-6"><div class="text-3xl mb-2">📦</div><div class="text-sm font-semibold">Belum ada opname tercatat</div></div>`}
-  `;
-}
-
-function submitStockOpname(shiftId) {
-  if (!shiftId) { toast('Tidak ada shift aktif', 'warning'); return; }
-  const items = STOCK_ITEMS.map(si => ({
-    id: si.id,
-    name: si.name,
-    unit: si.unit,
-    actual: parseInt(document.getElementById('stock-input-' + si.id)?.value || '0')
-  }));
-  const notes = document.getElementById('stock-notes')?.value?.trim() || '';
-  postToApi('SUBMIT_STOCK_OPNAME', {
-    shift_id: shiftId,
-    items,
-    notes,
-    actor_role: APP.role,
-    actor_name: ROLE_LABELS[APP.role]
-  });
-  toast('Stok opname berhasil disimpan', 'success');
-}
-
-// ============================================================
-// PAGE: AUDIT LOG
-// ============================================================
-function renderAuditLog() {
-  const logs = (APP.state.auditLogs || []).slice(0, 100);
-  return `
-    <div class="mb-5">
-      <h2 class="text-xl font-bold">Log Audit</h2>
-      <p class="text-sm mt-1" style="color:var(--espresso-light)">Riwayat imutabel — tidak ada tombol hapus/edit</p>
-    </div>
-
-    <div class="card">
-      <div class="text-xs font-semibold mb-3" style="color:var(--espresso-light)">${logs.length} entri terbaru</div>
-      ${logs.length === 0 ? '<div class="text-xs text-center py-4" style="color:var(--espresso-light)">Belum ada log</div>' :
-        logs.map(log => `
-          <div class="flex gap-3 py-3 border-b" style="border-color:var(--border)">
-            <div class="w-2 h-2 rounded-full mt-2 flex-shrink-0" style="background:${getActionColor(log.action)}"></div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-bold">${log.action}</span>
-                <span class="text-xs px-1.5 py-0.5 rounded" style="background:var(--ivory); color:var(--espresso-light)">${log.actor_role || 'SYSTEM'}</span>
-              </div>
-              <div class="text-xs mt-0.5">${log.detail || '-'}</div>
-              <div class="text-xs mt-1" style="color:var(--espresso-light)">${log.actor_name || '-'} · ${formatTs(log.timestamp)}</div>
-            </div>
-          </div>
-        `).join('')}
-    </div>
-  `;
-}
-
-function getActionColor(action) {
-  if (!action) return 'var(--espresso-light)';
-  if (action.includes('VOID') || action.includes('ALERT')) return 'var(--red)';
-  if (action.includes('APPROVE') || action.includes('MATCH') || action.includes('CONFIRM')) return 'var(--green)';
-  if (action.includes('SETTLEMENT') || action.includes('LKH')) return 'var(--orange)';
-  if (action.includes('PENDING') || action.includes('CLOSE')) return 'var(--amber)';
-  return 'var(--blue)';
-}
-
-// ============================================================
-// HELPERS
-// ============================================================
-function safeParseJson(str, fallback) {
-  if (!str) return fallback;
-  try { return JSON.parse(str); } catch(e) { return fallback; }
-}
-
-// ============================================================
-// INIT
-// ============================================================
-function init() {
-  // Update mode indicator on login screen
-  const modeEl = document.getElementById('mode-indicator');
-  if (modeEl) {
-    modeEl.textContent = APP.apiUrl ?
-      '🟢 Terhubung ke Google Sheets API' :
-      '🟡 Mode Demo Lokal (localStorage) — isi URL API di Koneksi API untuk data live';
-  }
-}
-
-init();
+render();poll();
 </script>
 </body>
 </html>
