@@ -183,11 +183,34 @@ function modal(){
 }
 function giveFloat(){
   const f=num('fl');if(f<=0){toast('Nominal modal tidak valid');return}
-  const awal={};STOK.forEach(k=>awal[k[0]]=num('sa_'+k[0]));
-  const s={id:uid('SHF'),createdAt:Date.now(),float:f,stockAwal:awal,status:'MENUNGGU_KONFIRMASI_MODAL',locked:false};
+  const pv=prevStock();if(!pv){toast('Stok awal pertama belum diisi Manajemen');return}
+  const s={id:uid('SHF'),createdAt:Date.now(),float:f,stockAwal:{...pv.fisik},stockSrc:pv.id,status:'MENUNGGU_KONFIRMASI_MODAL',locked:false};
   upsert('shifts',s);log('SERAH_MODAL',`${s.id}: modal ${rp(f)} diserahkan`);render();
 }
-function confirmFloat(){const s=cur();s.status='SHIFT_AKTIF';s.floatSignedAt=Date.now();upsert('shifts',s);log('TERIMA_MODAL',`${s.id}: Kasir AGS menandatangani terima modal ${rp(s.float)}`);render()}
+function prevStock(){return [...S.stock].sort((a,b)=>b.ts-a.ts)[0]}
+function confirmFloat(){
+  const s=cur(),typed=num('cf');
+  if(typed<=0){toast('Ketik nominal hasil hitung Anda');return}
+  if(typed!==s.float){
+    s.floatMismatch=[...(s.floatMismatch||[]),{typed,ts:Date.now()}];upsert('shifts',s);
+    log('SELISIH_MODAL',`${s.id}: Kasir AGS mengetik ${rp(typed)}, diserahkan ${rp(s.float)}. Konfirmasi ditolak`);toast('Nominal tidak sesuai. Konfirmasi ditolak.');render();return;
+  }
+  s.status='SHIFT_AKTIF';s.floatSignedAt=Date.now();upsert('shifts',s);log('TERIMA_MODAL',`${s.id}: Kasir AGS menandatangani terima modal ${rp(s.float)}`);render();
+}
+function cancelFloat(){
+  if(!confirm('Tarik modal dan batalkan serah terima ini?'))return;
+  const s=cur();s.status='DIBATALKAN';s.locked=true;upsert('shifts',s);log('BATAL_SERAH_MODAL',`${s.id}: serah terima dibatalkan Kasir Pusat`);render();
+}
+function baseStokCard(){
+  if(prevStock())return '';
+  return `<div class="card" style="border-color:#C2410C"><h2 class="font-bold mb-1">Stok awal pertama</h2><p class="text-sm text-stone-600 mb-2">Isi sekali saja. Shift berikutnya otomatis memakai stok fisik penutupan shift sebelumnya. Isian ini tidak bisa diubah.</p>
+  <div class="grid grid-cols-3 gap-2 mb-3">${STOK.map(k=>`<div><div class="text-xs">${k[1]} (${k[2]})</div><input id="bs_${k[0]}" class="inp num" inputmode="numeric"></div>`).join('')}</div><button class="btn w-full" onclick="saveBase()">Simpan Stok Awal Pertama</button></div>`;
+}
+function saveBase(){
+  const f={};for(const k of STOK){const v=val('bs_'+k[0]);if(v===''){toast('Isi semua bahan');return}f[k[0]]=parseInt(v)||0}
+  if(!confirm('Simpan stok awal pertama? Tidak bisa diubah.'))return;
+  upsert('stock',{id:'STK-BASE',shiftId:'BASE',awal:null,fisik:f,ts:Date.now()});log('STOK_AWAL_PERTAMA',STOK.map(k=>k[1]+' '+f[k[0]]).join(', '));render();
+}
 function histTable(){
   const rows=[...S.shifts].sort((a,b)=>b.createdAt-a.createdAt).slice(0,8);
   return `<div class="card"><h3 class="font-bold mb-2">Riwayat shift</h3><div class="tw"><table><tr><th>Shift</th><th>Dibuat</th><th>Status</th></tr>${rows.map(s=>`<tr><td class="num">${esc(s.id)}</td><td>${wib(s.createdAt)}</td><td>${stBadge(s)}</td></tr>`).join('')||'<tr><td colspan=3>Belum ada shift.</td></tr>'}</table></div></div>`;
@@ -196,7 +219,7 @@ function histTable(){
 /* ===== MODUL 2: POS (Kasir AGS) ===== */
 function needShift(){const s=cur();
   if(!s)return none('Belum ada shift. Minta Kasir Pusat menyerahkan modal awal.');
-  if(s.status==='MENUNGGU_KONFIRMASI_MODAL')return `<div class="card"><h2 class="font-bold text-lg mb-1">Konfirmasi modal awal</h2><p class="mb-3">Kasir Pusat menyerahkan modal <b class="num">${rp(s.float)}</b>. Hitung bersama, lalu konfirmasi.</p><button class="btn w-full" onclick="confirmFloat()">Konfirmasi &amp; Tanda Tangan Terima</button></div>`;
+  if(s.status==='MENUNGGU_KONFIRMASI_MODAL')return `<div class="card"><h2 class="font-bold text-lg mb-1">Konfirmasi modal awal</h2><p class="mb-2">Kasir Pusat menyerahkan modal. Hitung uangnya bersama-sama, lalu ketik nominal hasil hitung Anda.</p><input id="cf" class="inp num mb-2" inputmode="numeric" placeholder="Nominal modal yang Anda hitung (Rp)">${(s.floatMismatch||[]).length?`<p class="text-sm font-semibold mb-2" style="color:#B91C1C">Nominal tidak sesuai dengan yang diserahkan (${s.floatMismatch.length}x salah). Hitung ulang bersama Kasir Pusat.</p>`:''}<button class="btn w-full" onclick="confirmFloat()">Konfirmasi &amp; Tanda Tangan Terima</button></div>`;
   if(s.status!=='SHIFT_AKTIF')return none(`Shift ${esc(s.id)} berstatus ${stBadge(s)}. POS tidak aktif.`);
   return '';}
 function pos(){
@@ -329,7 +352,7 @@ function saveNT(){
 /* ===== MODUL 7: Manajemen ===== */
 function auth(){
   const p=S.voids.filter(v=>v.status==='PENDING').sort((a,b)=>a.ts-b.ts),h=S.voids.filter(v=>v.status!=='PENDING').sort((a,b)=>b.ts-a.ts).slice(0,10);
-  return `<div class="card"><h2 class="font-bold mb-2">Menunggu otorisasi (${p.length})</h2>${p.map(v=>`<div class="p-3 rounded-lg bg-amber-50 mb-2"><div class="flex justify-between"><b>${v.type} · <span class="num">${rp(v.amount)}</span></b><span class="text-xs num">${v.trxId}</span></div><div class="text-sm">Alasan: ${esc(v.reason)} · ${wib(v.ts)}</div><div class="flex gap-2 mt-2"><button class="btn grn flex-1" onclick="decide('${v.id}',true)">Approve</button><button class="btn red flex-1" onclick="decide('${v.id}',false)">Reject</button></div></div>`).join('')||'<p class="text-stone-500">Tidak ada pengajuan.</p>'}</div>
+  return baseStokCard()+`<div class="card"><h2 class="font-bold mb-2">Menunggu otorisasi (${p.length})</h2>${p.map(v=>`<div class="p-3 rounded-lg bg-amber-50 mb-2"><div class="flex justify-between"><b>${v.type} · <span class="num">${rp(v.amount)}</span></b><span class="text-xs num">${v.trxId}</span></div><div class="text-sm">Alasan: ${esc(v.reason)} · ${wib(v.ts)}</div><div class="flex gap-2 mt-2"><button class="btn grn flex-1" onclick="decide('${v.id}',true)">Approve</button><button class="btn red flex-1" onclick="decide('${v.id}',false)">Reject</button></div></div>`).join('')||'<p class="text-stone-500">Tidak ada pengajuan.</p>'}</div>
   <div class="card"><h3 class="font-bold mb-2">Keputusan terakhir</h3><div class="tw"><table><tr><th>Jenis</th><th>Nominal</th><th>Status</th></tr>${h.map(v=>`<tr><td>${v.type}</td><td class="num">${rp(v.amount)}</td><td>${v.status==='APPROVED'?'<span class="badge b-g">APPROVED</span>':'<span class="badge b-r">REJECTED</span>'}</td></tr>`).join('')||'<tr><td colspan=3>—</td></tr>'}</table></div></div>`;
 }
 function decide(id,ok){
@@ -358,7 +381,7 @@ function lockLKH(){
   if(!confirm('Kunci LKH secara permanen? Tidak bisa diedit siapa pun.'))return;
   s.locked=true;s.status='LKH_TERKUNCI';s.lockedAt=Date.now();upsert('shifts',s);log('KUNCI_LKH',`${s.id} disetujui & dikunci`);showLKH(s.id);
 }
-function lockedList(){const l=S.shifts.filter(s=>s.locked).sort((a,b)=>b.lockedAt-a.lockedAt);return l.length?`<div class="card"><h3 class="font-bold mb-2">LKH terkunci</h3>${l.map(s=>`<div class="flex justify-between items-center py-1"><span class="num">${s.id}</span><button class="chip" onclick="showLKH('${s.id}')">Lihat / Cetak</button></div>`).join('')}</div>`:''}
+function lockedList(){const l=S.shifts.filter(s=>s.status==='LKH_TERKUNCI').sort((a,b)=>b.lockedAt-a.lockedAt);return l.length?`<div class="card"><h3 class="font-bold mb-2">LKH terkunci</h3>${l.map(s=>`<div class="flex justify-between items-center py-1"><span class="num">${s.id}</span><button class="chip" onclick="showLKH('${s.id}')">Lihat / Cetak</button></div>`).join('')}</div>`:''}
 function showLKH(id){
   const s=S.shifts.find(x=>x.id===id),b=byCh(id),r=s.settle,nt=s.nontunai,tot=b.tunai+b.qris+b.grab+b.shopee;
   openM(`<div id="lkh"><h2 class="text-xl font-extrabold">Laporan Keuangan Harian — Ayam Geprek Sarjana</h2><p class="text-sm">Shift ${s.id} · Dikunci ${wib(s.lockedAt)}</p>
